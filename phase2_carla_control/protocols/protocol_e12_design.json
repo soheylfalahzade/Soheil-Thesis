@@ -1,0 +1,46 @@
+{
+ "label": "E12 queue of approach A0 from ByteTrack output fed to the controller; CARLA Town05 idx14",
+ "runner": "carla_runner_v7.py",
+ "controller": {
+  "min_green": 10.0,
+  "max_green": 60.0,
+  "margin": 0.0,
+  "beta": 0.0
+ },
+ "estimator": "queue_est.py: bottom-centre of confirmed tracks (conf >= 0.5) back-projected to the ground plane at the stop-line height; counted if inside the A0 queue region (<= 50 m behind the stop line, lateral <= 7 m) and stationary (median-position displacement < thr over lag frames); variants m3_l5_t1, m3_l5_t1.5, m3_l5_t2.5, m5_l10_t1, m5_l10_t1.5, m5_l10_t2.5",
+ "development": "seeds 3700-3709, levels mod and heavy, ClearNoon, estimates recorded not fed; choose the variant with the smallest pooled MAE vs the API queue of A0 (tie: smaller |bias|)",
+ "test_seeds": "3600-3629",
+ "cells": [
+  [
+   "mod",
+   "ClearNoon"
+  ],
+  [
+   "heavy",
+   "ClearNoon"
+  ],
+  [
+   "mod",
+   "Fog"
+  ]
+ ],
+ "arms": {
+  "api": "no camera, API queues",
+  "trkq": "camera + ByteTrack 5 fps; A0 queue from the selected variant, other approaches from the API"
+ },
+ "endpoints": [
+  "queue accuracy of A0 (pooled MAE, bias, Pearson r) in trkq cells",
+  "paired J_normal trkq - api per cell",
+  "no-harm: upper 95% bound of paired J_normal (trkq - api) at mod/ClearNoon <= +0.5"
+ ],
+ "stats": "paired by seed, mean difference, 95% bootstrap 4000",
+ "limits": [
+  "only approach A0 (the camera approach) is estimated; the other three come from the API",
+  "ground-plane projection from a single camera; ground height from the map at the stop line",
+  "stationary test needs a track history (an ID switch restarts it)",
+  "the 'API queue' is the definition the controller always used (speed < 0.5 m/s, <= 50 m), not a human count",
+  "estimator constants other than the variant are fixed in advance and not tuned"
+ ],
+ "name": "protocol_e12_design",
+ "frozen_at_local": "2026-12-12 21:57:17 +0330"
+}

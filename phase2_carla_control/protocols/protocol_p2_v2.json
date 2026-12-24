@@ -1,0 +1,62 @@
+{
+ "name": "protocol_p2_v2",
+ "frozen_at_local": "2026-12-04 02:03:17 +0330",
+ "status": "FROZEN before any final-seed run; tuning seeds and selection seeds are DEV",
+ "label_rules": "CARLA numbers come from carla_runner_v.py; toy_sim numbers are 'abstract model' (screening only)",
+ "seeds": {
+  "tune": "100-129",
+  "select": "130-149",
+  "final": "1000-1029"
+ },
+ "no_tuning_on_final_seeds": true,
+ "scenario": {
+  "map": "Town05_Opt",
+  "spec": "junction_spec_town05_idx14.json",
+  "duration_s": 160,
+  "warmup_s": 20,
+  "n_traffic": 20,
+  "all_red_s": 2,
+  "control_dt_s": 1.0,
+  "amb_approach": "A0"
+ },
+ "demand_inflow_veh_per_s": [
+  0.15,
+  0.25,
+  0.35
+ ],
+ "regimes": {
+  "clean": {},
+  "fp_stress": {
+   "fp_per_min": 1.0,
+   "hold_s": 2.0,
+   "note": "injected false alarms; stress test, not a measurement"
+  }
+ },
+ "policies": [
+  "fixed",
+  "preempt",
+  "maxpressure",
+  "fuzzy",
+  "v1_mp_ev",
+  "v2_fuzzy_dq",
+  "v3_fuzzy_tuned",
+  "v4_mp_tuned"
+ ],
+ "tuned_policies_params": "must be written to protocol_p2_v2_params.json (with sha256) BEFORE the first final-seed run; the final runner aborts otherwise",
+ "metrics": [
+  "amb_stopped_s",
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "switches_per_h",
+  "norm_crossed_per_min",
+  "false_preempt_s"
+ ],
+ "stats": "paired by seed, 95% bootstrap interval of the mean difference, 4000 resamples",
+ "primary_comparisons": [
+  "each variant - maxpressure on norm_stopped_s_per_veh and max_wait_s",
+  "each variant - fuzzy on norm_stopped_s_per_veh and max_wait_s",
+  "each variant - preempt on amb_stopped_s",
+  "each variant - preempt on false_preempt_s (fp_stress)"
+ ],
+ "reporting": "Pareto result reported as measured; no guarantee that any variant matches max-pressure"
+}

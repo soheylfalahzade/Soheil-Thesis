@@ -1,0 +1,100 @@
+{
+ "name": "protocol_t4b",
+ "frozen_at_local": "2026-12-09 02:04:31 +0330",
+ "label": "CARLA, hybrid perception (detector class evidence + oracle lane/distance/speed); camera on target approach A0 only",
+ "cells": {
+  "trk5_blk": "--inflow 0.25 --n-traffic 20 --track-port 5611 --track-hz 5 --count-diag --blocker-gap 10",
+  "orc_blk": "--inflow 0.25 --n-traffic 20 --hybrid-port 5601 --blocker-gap 10",
+  "api_blk": "--inflow 0.25 --n-traffic 20 --blocker-gap 10",
+  "trk5_off": "--inflow 0.25 --n-traffic 20 --track-port 5611 --track-hz 5 --count-diag",
+  "orc_off": "--inflow 0.25 --n-traffic 20 --hybrid-port 5601",
+  "trk5_heavy": "--inflow 0.5 --n-traffic 40 --track-port 5611 --track-hz 5 --count-diag"
+ },
+ "common_args": "--policies fuzzy --all-red 2 --weather ClearNoon --det-conf 0.5",
+ "seeds": "3100-3119 (fresh; disjoint from T4 seeds 3000-3019; no tuning)",
+ "runner": "carla_runner_v4.py",
+ "runner_v3_sha256": "5427c735f77d715be9636df65937b47439ceffc2bb190eaf4d8510b68907ae0d",
+ "detector": "CARLA-fine-tuned YOLOv8n, imgsz 960, device cpu, floor conf 0.1 in tracker mode, report threshold 0.5; ByteTrack default parameters",
+ "blocker": "one european_hgv (else carlacola) spawned in the ambulance lane 10 m ahead of the ambulance (closer to the stop line and to the camera) when the ambulance spawns; same autopilot settings",
+ "metrics": [
+  "amb_stopped_s",
+  "amb_time_to_cross_s",
+  "amb_recall = det_amb_found_frames / det_amb_vis_frames",
+  "detect_delay_s = det_first_emerg_t - det_first_vis_t",
+  "cnt_recall",
+  "cnt_mae",
+  "cnt_bias",
+  "cnt_id_ratio",
+  "cnt_ids_per_tracked_actor",
+  "cnt_actor_mean",
+  "trk_id_switches_emerg",
+  "trk_id_switches_all",
+  "blocker_spawned"
+ ],
+ "pairs": [
+  {
+   "a": "orc_blk",
+   "b": "api_blk",
+   "metrics": [
+    "amb_stopped_s",
+    "amb_time_to_cross_s"
+   ]
+  },
+  {
+   "a": "orc_blk",
+   "b": "orc_off",
+   "metrics": [
+    "amb_recall",
+    "detect_delay_s",
+    "amb_stopped_s",
+    "amb_time_to_cross_s"
+   ]
+  },
+  {
+   "a": "trk5_blk",
+   "b": "orc_blk",
+   "metrics": [
+    "amb_recall",
+    "detect_delay_s",
+    "amb_stopped_s",
+    "amb_time_to_cross_s"
+   ]
+  },
+  {
+   "a": "trk5_blk",
+   "b": "trk5_off",
+   "metrics": [
+    "amb_recall",
+    "detect_delay_s",
+    "amb_stopped_s",
+    "cnt_recall",
+    "cnt_mae",
+    "cnt_bias",
+    "cnt_id_ratio",
+    "trk_id_switches_emerg"
+   ]
+  },
+  {
+   "a": "trk5_heavy",
+   "b": "trk5_off",
+   "metrics": [
+    "cnt_actor_mean",
+    "cnt_recall",
+    "cnt_mae",
+    "cnt_bias",
+    "cnt_id_ratio",
+    "cnt_ids_per_tracked_actor",
+    "trk_id_switches_all"
+   ]
+  }
+ ],
+ "stats": "paired by seed (only seeds where both runs have the metric and, for blocker cells, blocker_spawned is true), mean difference, 95% bootstrap, 4000 resamples",
+ "limits": [
+  "counting statistics are DIAGNOSTIC: the controller still receives non-emergency vehicles from the CARLA API",
+  "'in view' (cnt_*, det_amb_vis_frames) has no occlusion test, so occlusion appears as lost recall",
+  "one blocker geometry (10 m ahead, same lane), one weather, one ambulance, one camera approach",
+  "the blocker also changes the road physically (the ambulance queues behind it): api_blk is the reference for that, not orc_off",
+  "heavy traffic is not verified to be saturated",
+  "blocker spawn code has not run on CARLA before this experiment; blocker_spawned is reported per run"
+ ]
+}

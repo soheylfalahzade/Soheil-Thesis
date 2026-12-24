@@ -1,0 +1,74 @@
+{
+ "name": "protocol_t6",
+ "frozen_at_local": "2026-12-09 14:30:45 +0330",
+ "label": "CARLA Town05 junction idx14, API perception (no camera), heavy traffic",
+ "policies": [
+  "maxpressure",
+  "fuzzy",
+  "fixed",
+  "v4_mp_tuned",
+  "v3_fuzzy_tuned",
+  "v1_mp_ev",
+  "preempt"
+ ],
+ "seeds": "3200-3219 (fresh; no tuning)",
+ "runner": "carla_runner_v4.py",
+ "run_args": "--inflow 0.5 --n-traffic 40 --all-red 2 (no weather preset, no noise; same flags as P2 except --n-traffic 40 and --inflow 0.5)",
+ "variant_params_file": "protocol_p2_v2_params.json",
+ "variant_params_sha256": "bfefe00733d792a28eaf038b1e8fabd7ed912f16c408ae6f0fa05ca6f5974588",
+ "gridlock_run": "box_jam_s > 0 (junction box blocked for at least one control step); also reported: ambulance not crossed within the run",
+ "metrics": [
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "norm_crossed_per_min",
+  "box_jam_s",
+  "amb_stopped_s",
+  "switches_per_h",
+  "false_preempt_s"
+ ],
+ "pairs": [
+  {
+   "a": "fuzzy",
+   "b": "maxpressure"
+  },
+  {
+   "a": "fixed",
+   "b": "maxpressure"
+  },
+  {
+   "a": "v4_mp_tuned",
+   "b": "maxpressure"
+  },
+  {
+   "a": "v3_fuzzy_tuned",
+   "b": "maxpressure"
+  },
+  {
+   "a": "v1_mp_ev",
+   "b": "maxpressure"
+  },
+  {
+   "a": "preempt",
+   "b": "maxpressure"
+  },
+  {
+   "a": "maxpressure",
+   "b": "fixed"
+  },
+  {
+   "a": "fuzzy",
+   "b": "fixed"
+  },
+  {
+   "a": "v4_mp_tuned",
+   "b": "fixed"
+  }
+ ],
+ "stats": "paired by seed, mean difference, 95% bootstrap, 4000 resamples; gridlock counts reported as counts, not tested",
+ "limits": [
+  "one junction, one demand level (heavy), one weather, API perception",
+  "n-traffic 40 yields about 36 spawned vehicles (spawn-point limit); inflow 0.5 is not a measured saturation flow",
+  "gridlock may come from CARLA Traffic Manager behaviour (box blocking) rather than from the signal policy: compare policies, do not read absolute rates",
+  "amb_stopped_s in a run where the ambulance never crossed counts stopped time until the end of the run"
+ ]
+}

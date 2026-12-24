@@ -1,0 +1,154 @@
+{
+ "name": "protocol_e16",
+ "frozen_at_local": "2026-12-20 01:19:48 +0330",
+ "runner": "carla_runner_v14.py",
+ "runner_sha256": "feb396a7550aaf894f6335f6706ef890f51a99be24f318caf022b3fecc03156a",
+ "e14b_protocol_sha256": "44257a15803922ad00fcdbd2437bf556be2c02940a4349776f4c4bd5ea00dd93",
+ "level": {
+  "rung": "S5",
+  "inflow": 0.7,
+  "n_traffic": 36,
+  "D_act_sb": 13.149917533120558,
+  "und_act_sb": 0.5,
+  "lock_act_sb": 0.0,
+  "served_per_min": 21.714285714285715,
+  "by_app": {
+   "A0": 0.17976190476190476,
+   "A1": 0.08452380952380953,
+   "A2": 0.023809523809523808,
+   "A3": 0.07380952380952381
+  }
+ },
+ "seeds": {
+  "N": 7300,
+  "F": 7100,
+  "T": 7200,
+  "D": 7400
+ },
+ "n_seeds": {
+  "N": 16,
+  "F": 16,
+  "T": 10,
+  "D": 6
+ },
+ "demand_plan": {
+  "0": {
+   "A0": 6,
+   "A1": 1,
+   "A3": 1
+  },
+  "110": {
+   "A0": 1,
+   "A1": 4,
+   "A3": 4
+  }
+ },
+ "webster": {
+  "wavg": {
+   "g0": 12.8,
+   "g1": 9.5
+  },
+  "wtod": [
+   [
+    0.0,
+    24.1,
+    6.7
+   ],
+   [
+    110.0,
+    6.7,
+    16.0
+   ]
+  ],
+  "rates_avg": {
+   "A0": 0.14618606701940035,
+   "A1": 0.10785934744268078,
+   "A2": 0.0,
+   "A3": 0.10785934744268078
+  }
+ },
+ "noise": {
+  "min_d": 9.0,
+  "episodes": [
+   [
+    50.0,
+    90.0,
+    {
+     "p_miss": 1.0
+    }
+   ],
+   [
+    140.0,
+    180.0,
+    {
+     "p_miss": 0.8
+    }
+   ]
+  ]
+ },
+ "shell_variants": {
+  "shell0": {},
+  "shell2": {
+   "p_exc": 0.02,
+   "p_slow": 0.02,
+   "slow_ms": 300.0
+  },
+  "shell10": {
+   "p_exc": 0.1,
+   "p_slow": 0.1,
+   "slow_ms": 300.0
+  }
+ },
+ "configs": {
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "va_g": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "passage": 3.0,
+   "det_range": 50.0,
+   "dz_protect": true,
+   "opp_eta": 10.0,
+   "wait_guard": 40.0
+  },
+  "act_sb": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "gap": 3.0,
+   "zone": 9.0
+  }
+ },
+ "timing": {
+  "duration": 240.0,
+  "warmup": 30.0,
+  "drain_max": 90.0,
+  "all_red": 2
+ },
+ "decisions": {
+  "N": "Holm over 3: va_g-webster_avg, va_g-webster_tod, fva-va_g (delay_ng_mean, one-sided sign-flip, <0 and Holm p<0.05)",
+  "F": "va_g_fe / fva_fe vs va_g_em: benefit on normal-traffic delay (one-sided p<0.025 each) AND ambulance stopped time non-inferior (upper 95% bound <= +1.0 s)",
+  "T": "Holm over 2: va_s-va_g and va_s-va_t under blackouts (delay_ng_mean); healthy-sensor cost, shell and latency are descriptive",
+  "D": "descriptive"
+ },
+ "limits": [
+  "API vehicle lists = ground truth (upper bound for a camera)",
+  "straight-only flows: no turning conflicts, no protected left, no pedestrians; one junction; Traffic Manager vehicles",
+  "levels defined by the outcome of act_sb on calibration seeds, not by a demand ratio",
+  "Webster plan from served arrivals of the calibration runs of the level (oracle demand)",
+  "emergency overlay OFF, no ambulance",
+  "stuck = front-of-queue vehicle standing >= 25 s cumulatively in its own green: rare at low load (0 per run up to inflow 0.4), grows with load and gridlock (0.5 at 0.5, 5.75 at 0.9); reported as stuck_n and delay_ns_mean (secondary)",
+  "calibration (act_sb, straight-only, 4 seeds): lock share 0 up to inflow 0.7, 0.75-1.0 from 0.9; straight-only capacity about 24 veh/min (turning mix: 14-17)",
+  "the sat level is lock-dominated (lock share 0.75 in calibration): at sat the comparison is mostly about gridlock behaviour",
+  "A2 receives almost no arrivals with these spawn points (geometry): demand is concentrated on A0, A1, A3",
+  "fuzzy components (fva passage factor, fuzzy just-in-time preemption, fuzzy trust) use fixed a-priori membership functions, not tuned",
+  "injected faults and blackouts are idealised; shell faults are injected into the controller call, not real failures",
+  "latency numbers are python on this laptop (not an embedded target)",
+  "stage D only reads the tracker estimate (q-dev); the controller still uses API vehicle lists"
+ ]
+}

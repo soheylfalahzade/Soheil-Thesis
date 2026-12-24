@@ -1,0 +1,70 @@
+{
+ "name": "protocol_t10",
+ "frozen_at_local": "2026-12-12 08:39:14 +0330",
+ "label": "CARLA Town05 junction idx14, API perception, queue-pressure family with straight-through exit term (no emergency layer)",
+ "runner": "carla_runner_v6.py",
+ "exit_sensing": "exit_sense.py: slow (<3 m/s) vehicles in the straight-through exit corridor of each approach (40 m beyond the far stop line, lateral half-width 5 m, heading within 45 deg); ground truth from the CARLA API",
+ "configs": {
+  "ref_d": {
+   "min_green": 10.0,
+   "max_green": 60.0,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "mpx": {
+   "min_green": 10.0,
+   "max_green": 60.0,
+   "margin": 0.0,
+   "beta": 1.0
+  }
+ },
+ "cells": [
+  [
+   "mpx",
+   "mod"
+  ],
+  [
+   "ref_d",
+   "hi2"
+  ],
+  [
+   "mpx",
+   "hi2"
+  ],
+  [
+   "ref_d",
+   "heavy"
+  ],
+  [
+   "mpx",
+   "heavy"
+  ]
+ ],
+ "levels": {
+  "mod": "--inflow 0.25 --n-traffic 20 --all-red 2",
+  "hi2": "--inflow 0.4 --n-traffic 30 --all-red 2",
+  "heavy": "--inflow 0.5 --n-traffic 40 --all-red 2"
+ },
+ "seeds": "3400-3429 (same as T8/T9)",
+ "baseline": "ref runs of T8 (mod, heavy) and T9 (hi2): same runner family (v5), same seeds; ref_d additionally measures exit occupancy and doubles as a determinism check",
+ "primary": "paired J_normal (norm_stopped_s_per_veh + 0.1 * max_wait_s), mpx - ref, level heavy; 95% bootstrap 4000",
+ "no_harm": "upper 95% bound of paired J_normal, mpx - ref, at level mod <= +0.5",
+ "secondary": [
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "norm_crossed_per_min",
+  "box_jam_s",
+  "amb_stopped_s",
+  "gridlock runs (box_jam_s > 0)",
+  "amb crossed"
+ ],
+ "diagnostic": "in ref_d runs: exit_q_mean / exit_q_max / exit_q_before_jam (max over the 10 s before the first box-jam step) in gridlock vs non-gridlock runs; Spearman(exit_q_mean, box_jam_s) per level",
+ "limits": [
+  "only the straight-through exit of each approach is sensed; turning exits are not",
+  "exit sensing is ground truth from the API, not from the camera",
+  "beta = 1.0 is a single pre-specified value, not tuned",
+  "one junction, one weather, API perception, no emergency layer",
+  "levels are flag settings, not measured saturation",
+  "ref baseline comes from earlier pipelines (T8/T9); ref_d reproduces it only if the simulation is deterministic (checked in the report)"
+ ]
+}

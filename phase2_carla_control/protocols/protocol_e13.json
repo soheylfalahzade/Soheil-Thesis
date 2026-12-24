@@ -1,0 +1,122 @@
+{
+ "name": "protocol_e13",
+ "frozen_at_local": "2026-12-14 15:22:22 +0330",
+ "runner": "carla_runner_v10.py",
+ "seeds": "4000-4029 (fresh)",
+ "levels": {
+  "mod": "--inflow 0.25 --n-traffic 20 --all-red 2",
+  "hi2": "--inflow 0.4 --n-traffic 30 --all-red 2",
+  "heavy": "--inflow 0.5 --n-traffic 40 --all-red 2"
+ },
+ "arms": {
+  "mpc": [
+   "mod",
+   "hi2",
+   "heavy"
+  ],
+  "va": [
+   "mod",
+   "hi2",
+   "heavy"
+  ],
+  "mp_arr": [
+   "mod",
+   "hi2",
+   "heavy"
+  ],
+  "v4": [
+   "mod",
+   "hi2",
+   "heavy"
+  ],
+  "ref": [
+   "mod",
+   "hi2",
+   "heavy"
+  ],
+  "v4_il": [
+   "hi2",
+   "heavy"
+  ]
+ },
+ "ref": {
+  "min_green": 10.0,
+  "max_green": 60.0,
+  "margin": 0.0,
+  "beta": 0.0
+ },
+ "v4": {
+  "min_green": 6.684,
+  "max_green": 72.28,
+  "margin": 0.0,
+  "beta": 0.0
+ },
+ "candidate_configs": {
+  "mp_arr": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "t_pred": 6.0
+  },
+  "va": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "passage": 3.0,
+   "det_range": 50.0,
+   "dz_protect": true,
+   "opp_eta": 10.0
+  },
+  "mpc": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "horizon": 40.0,
+   "lost": 5.0,
+   "h": 1.5,
+   "u": 2.0,
+   "tail": 10.0,
+   "w_max": 0.1,
+   "margin": 0.5,
+   "v_min": 2.5,
+   "det_range": 70.0,
+   "zone": 20.0,
+   "lam_tau": 30.0,
+   "v_free0": 4.8,
+   "dz_protect": true
+  }
+ },
+ "calibration_source": {
+  "h": 1.5,
+  "startup_first_cross": 2.0,
+  "v_free": 4.8058676470588235,
+  "rate_per_approach": {
+   "A0": 0.10833333333333334,
+   "A2": 0.013333333333333332,
+   "A1": 0.054047619047619046,
+   "A3": 0.05476190476190476
+  },
+  "source": "E13-D heavy all-red 2"
+ },
+ "calibration_note": "h = 1.5 s, start-up 2.0 s, v_free 4.8 m/s from E13-D (heavy, all-red 2): measured, not tuned on outcomes; lost = yellow 3 + all-red 2 = 5 s",
+ "primary": [
+  "for X in {mp_arr, va, mpc}: mod and hi2: upper 95% bound of paired J_normal (X - v4) < 0; heavy: upper bound <= +2.0",
+  "v4_il: upper 95% bound of paired J_normal (v4_il - v4) at heavy < 0"
+ ],
+ "J_normal": "norm_stopped_s_per_veh + 0.1 * max_wait_s",
+ "secondary": [
+  "norm_stopped_veh_mean (time-average stopped vehicles, uncensored)",
+  "norm_crossed_per_min",
+  "box_jam_s",
+  "gridlock runs (box_jam_s > 0)",
+  "il_ext_steps"
+ ],
+ "stats": "paired by seed, mean difference, 95% bootstrap 4000",
+ "limits": [
+  "vehicle lists come from the CARLA API (ground truth): an upper bound for camera-based sensing",
+  "emergency overlay OFF for all arms: this is the normal-traffic comparison",
+  "one junction, ClearNoon default, three load levels given by flags (not measured saturation)",
+  "E13-D: even the heavy level uses roughly a third of the junction's measured capacity; delay there is dominated by gridlock events",
+  "candidate code ran on CARLA for the first time in this experiment (offline tests only before)"
+ ]
+}

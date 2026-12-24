@@ -1,0 +1,42 @@
+{
+ "name": "protocol_t9",
+ "frozen_at_local": "2026-12-12 03:31:40 +0330",
+ "label": "CARLA Town05 junction idx14, API perception, queue-pressure family (no emergency layer)",
+ "runner": "carla_runner_v5.py",
+ "configs": {
+  "ref": {
+   "min_green": 10.0,
+   "max_green": 60.0,
+   "margin": 0.0
+  },
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0
+  }
+ },
+ "seeds": "3400-3429 (same seeds as T8; T8 runs reused for mod and heavy)",
+ "levels": {
+  "hi": "--inflow 0.35 --n-traffic 20 --all-red 2",
+  "hi2": "--inflow 0.4 --n-traffic 30 --all-red 2"
+ },
+ "primary": "none: descriptive demand sweep of the paired difference v4 - ref (95% bootstrap, 4000)",
+ "secondary": [
+  "norm_crossed_per_min",
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "J_normal",
+  "norm_n_veh",
+  "switches_per_h",
+  "box_jam_s"
+ ],
+ "J_normal": "norm_stopped_s_per_veh + 0.1 * max_wait_s",
+ "stats": "paired by seed, mean difference, 95% bootstrap 4000; gridlock counts reported (box_jam_s > 0); a gridlock-free-seed view is reported as exploratory",
+ "limits": [
+  "norm_crossed_per_min depends on how many vehicles reach the window (norm_n_veh); it is reported next to norm_n_veh, not interpreted alone",
+  "levels are flag settings, not measured saturation; norm_n_veh is reported as the realized load",
+  "one junction, one weather, API perception",
+  "gridlock in heavy traffic is largely seed-driven (T6)",
+  "mod and heavy come from T8 (same runner, configs and seeds)"
+ ]
+}

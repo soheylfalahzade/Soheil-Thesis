@@ -1,0 +1,154 @@
+{
+ "name": "protocol_e14b",
+ "frozen_at_local": "2026-12-17 00:27:13 +0330",
+ "runner": "carla_runner_v12.py",
+ "runner_sha256": "3391a0e1b9e741b93a06148fab5bff16f01a555400f53f329aab959916552c25",
+ "seeds": [
+  6000,
+  6023
+ ],
+ "n_seeds": 24,
+ "arms": [
+  "va_g",
+  "act_sb",
+  "v4",
+  "webster"
+ ],
+ "timing": {
+  "duration": 240.0,
+  "warmup": 30.0,
+  "drain_max": 90.0,
+  "all_red": 2
+ },
+ "levels": {
+  "light": {
+   "rung": "S3",
+   "inflow": 0.4,
+   "n_traffic": 30,
+   "D_act_sb": 3.3483048328563276,
+   "und_act_sb": 0.0,
+   "lock_act_sb": 0.0,
+   "served_per_min": 12.785714285714285,
+   "by_app": {
+    "A0": 0.10357142857142858,
+    "A1": 0.04880952380952381,
+    "A2": 0.013095238095238096,
+    "A3": 0.047619047619047616
+   }
+  },
+  "busy": {
+   "rung": "S5",
+   "inflow": 0.7,
+   "n_traffic": 36,
+   "D_act_sb": 13.149917533120558,
+   "und_act_sb": 0.5,
+   "lock_act_sb": 0.0,
+   "served_per_min": 21.714285714285715,
+   "by_app": {
+    "A0": 0.17976190476190476,
+    "A1": 0.08452380952380953,
+    "A2": 0.023809523809523808,
+    "A3": 0.07380952380952381
+   }
+  },
+  "sat": {
+   "rung": "S6",
+   "inflow": 0.9,
+   "n_traffic": 36,
+   "D_act_sb": 25.622995979815144,
+   "und_act_sb": 1.0,
+   "lock_act_sb": 0.75,
+   "served_per_min": 23.714285714285715,
+   "by_app": {
+    "A0": 0.1869047619047619,
+    "A1": 0.09285714285714286,
+    "A2": 0.02976190476190476,
+    "A3": 0.08571428571428572
+   }
+  }
+ },
+ "webster": {
+  "light": {
+   "y": {
+    "0": 0.1553571428571429,
+    "1": 0.07321428571428572
+   },
+   "Y": 0.2285714285714286,
+   "C0": 30.0,
+   "g0": 13.6,
+   "g1": 6.7
+  },
+  "busy": {
+   "y": {
+    "0": 0.2696428571428572,
+    "1": 0.1267857142857143
+   },
+   "Y": 0.39642857142857146,
+   "C0": 33.13609467455621,
+   "g0": 15.7,
+   "g1": 7.4
+  },
+  "sat": {
+   "y": {
+    "0": 0.28035714285714286,
+    "1": 0.1392857142857143
+   },
+   "Y": 0.41964285714285715,
+   "C0": 34.46153846153847,
+   "g0": 16.3,
+   "g1": 8.1
+  }
+ },
+ "flags": [
+  "sat_locky"
+ ],
+ "configs": {
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "va_g": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "passage": 3.0,
+   "det_range": 50.0,
+   "dz_protect": true,
+   "opp_eta": 10.0,
+   "wait_guard": 40.0
+  },
+  "act_sb": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "gap": 3.0,
+   "zone": 9.0
+  }
+ },
+ "primary": "delay_ng_mean (mean stopped seconds per non-ghost vehicle; stuck vehicles and gridlock victims included) paired by seed: va_g - X, X in {act_sb, v4, webster}, 3 levels = 9 tests; X is beaten when mean difference < 0 and Holm-adjusted one-sided sign-flip p < 0.05 (20000 flips); final only when all seeds are complete in every cell",
+ "secondary": [
+  "delay_ns_mean (stuck vehicles excluded)",
+  "stuck_n",
+  "norm_stopped_s_per_veh",
+  "stopped_p95_ng",
+  "arr_served_rate_main_per_min",
+  "box_jam_s / lock runs",
+  "n_left (queue surviving the drain)",
+  "switches_per_h",
+  "ghost_n"
+ ],
+ "robustness": "turning-mix runs (no --straight-only) at level sat, arms va_g and act_sb, first 12 seeds: descriptive",
+ "limits": [
+  "API vehicle lists = ground truth (upper bound for a camera)",
+  "straight-only flows: no turning conflicts, no protected left, no pedestrians; one junction; Traffic Manager vehicles",
+  "levels defined by the outcome of act_sb on calibration seeds, not by a demand ratio",
+  "Webster plan from served arrivals of the calibration runs of the level (oracle demand)",
+  "emergency overlay OFF, no ambulance",
+  "stuck = front-of-queue vehicle standing >= 25 s cumulatively in its own green: rare at low load (0 per run up to inflow 0.4), grows with load and gridlock (0.5 at 0.5, 5.75 at 0.9); reported as stuck_n and delay_ns_mean (secondary)",
+  "calibration (act_sb, straight-only, 4 seeds): lock share 0 up to inflow 0.7, 0.75-1.0 from 0.9; straight-only capacity about 24 veh/min (turning mix: 14-17)",
+  "the sat level is lock-dominated (lock share 0.75 in calibration): at sat the comparison is mostly about gridlock behaviour",
+  "A2 receives almost no arrivals with these spawn points (geometry): demand is concentrated on A0, A1, A3"
+ ]
+}

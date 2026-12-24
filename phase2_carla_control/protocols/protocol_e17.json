@@ -1,0 +1,49 @@
+{
+ "name": "protocol_e17",
+ "frozen_at_local": "2026-12-21 21:10:55 +0330",
+ "runner": "carla_runner_v15.py",
+ "runner_sha256": "7ed3ed0c1f11571c4193de7d728417c3f825507009f3238d3d66ede25c7fbf6d",
+ "tune": {
+  "base": {},
+  "mg45": {
+   "max_green": 45.0
+  },
+  "mg30": {
+   "max_green": 30.0
+  },
+  "mg20": {
+   "max_green": 20.0
+  },
+  "mg30p2": {
+   "max_green": 30.0,
+   "passage": 2.0
+  }
+ },
+ "scenarios": [
+  "stat",
+  "nsd"
+ ],
+ "seeds": {
+  "A": 7500,
+  "B": 7600,
+  "C": 7700
+ },
+ "n_seeds": {
+  "A": 8,
+  "B": 16,
+  "C": 6
+ },
+ "selection": "stage A: lowest mean delay_ng_mean over all dev runs (both scenarios)",
+ "primary": "stage B: Holm over 4 contrasts (see pipeline_e17 docstring)",
+ "limits": [
+  "API vehicle lists = ground truth (upper bound for a camera)",
+  "straight-only flows: no turning conflicts, no protected left, no pedestrians; one junction; Traffic Manager vehicles",
+  "levels defined by the outcome of act_sb on calibration seeds, not by a demand ratio",
+  "Webster plan from served arrivals of the calibration runs of the level (oracle demand)",
+  "emergency overlay OFF, no ambulance",
+  "stuck = front-of-queue vehicle standing >= 25 s cumulatively in its own green: rare at low load (0 per run up to inflow 0.4), grows with load and gridlock (0.5 at 0.5, 5.75 at 0.9); reported as stuck_n and delay_ns_mean (secondary)",
+  "calibration (act_sb, straight-only, 4 seeds): lock share 0 up to inflow 0.7, 0.75-1.0 from 0.9; straight-only capacity about 24 veh/min (turning mix: 14-17)",
+  "the sat level is lock-dominated (lock share 0.75 in calibration): at sat the comparison is mostly about gridlock behaviour",
+  "A2 receives almost no arrivals with these spawn points (geometry): demand is concentrated on A0, A1, A3"
+ ]
+}

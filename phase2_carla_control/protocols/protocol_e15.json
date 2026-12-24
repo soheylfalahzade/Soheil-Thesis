@@ -1,0 +1,97 @@
+{
+ "name": "protocol_e15",
+ "frozen_at_local": "2026-12-18 17:04:00 +0330",
+ "runner": "carla_runner_v13.py",
+ "runner_sha256": "e7255189a436e6aa7e361a02be081e9f8bb853b5b82b06cb7f10d352174e1e74",
+ "e14b_protocol_sha256": "44257a15803922ad00fcdbd2437bf556be2c02940a4349776f4c4bd5ea00dd93",
+ "level": "busy",
+ "level_params": {
+  "rung": "S5",
+  "inflow": 0.7,
+  "n_traffic": 36,
+  "D_act_sb": 13.149917533120558,
+  "und_act_sb": 0.5,
+  "lock_act_sb": 0.0,
+  "served_per_min": 21.714285714285715,
+  "by_app": {
+   "A0": 0.17976190476190476,
+   "A1": 0.08452380952380953,
+   "A2": 0.023809523809523808,
+   "A3": 0.07380952380952381
+  }
+ },
+ "seeds": [
+  6000,
+  6023
+ ],
+ "n_seeds": 24,
+ "variants": {
+  "clean": {},
+  "sd3": {
+   "sigma_d": 3.0,
+   "sigma_v": 0.5
+  },
+  "sd8": {
+   "sigma_d": 8.0,
+   "sigma_v": 1.0
+  },
+  "miss20": {
+   "p_miss": 0.2
+  },
+  "miss50": {
+   "p_miss": 0.5
+  },
+  "delay2": {
+   "delay_s": 2.0
+  }
+ },
+ "arm": "va_g",
+ "configs": {
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "va_g": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "passage": 3.0,
+   "det_range": 50.0,
+   "dz_protect": true,
+   "opp_eta": 10.0,
+   "wait_guard": 40.0
+  },
+  "act_sb": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "emergency": false,
+   "gap": 3.0,
+   "zone": 9.0
+  }
+ },
+ "timing": {
+  "duration": 240.0,
+  "warmup": 30.0,
+  "drain_max": 90.0,
+  "all_red": 2
+ },
+ "baselines": [
+  "e14b_runs",
+  "e14c_runs"
+ ],
+ "analysis": "descriptive dose-response: per variant mean / median / p90 of delay_ng_mean; paired variant - clean, variant - act_sb, variant - v4 (mean [95% bootstrap], median [95% bootstrap], share of seeds where the first is better); clean runs vs stored E14b/E14c va_g runs as a determinism check",
+ "limits": [
+  "API vehicle lists = ground truth (upper bound for a camera)",
+  "straight-only flows: no turning conflicts, no protected left, no pedestrians; one junction; Traffic Manager vehicles",
+  "levels defined by the outcome of act_sb on calibration seeds, not by a demand ratio",
+  "Webster plan from served arrivals of the calibration runs of the level (oracle demand)",
+  "emergency overlay OFF, no ambulance",
+  "stuck = front-of-queue vehicle standing >= 25 s cumulatively in its own green: rare at low load (0 per run up to inflow 0.4), grows with load and gridlock (0.5 at 0.5, 5.75 at 0.9); reported as stuck_n and delay_ns_mean (secondary)",
+  "calibration (act_sb, straight-only, 4 seeds): lock share 0 up to inflow 0.7, 0.75-1.0 from 0.9; straight-only capacity about 24 veh/min (turning mix: 14-17)",
+  "the sat level is lock-dominated (lock share 0.75 in calibration): at sat the comparison is mostly about gridlock behaviour",
+  "A2 receives almost no arrivals with these spawn points (geometry): demand is concentrated on A0, A1, A3",
+  "injected errors are idealised: Gaussian noise and independent per-step misses on the API lists, not a real detector/tracker; act_sb and v4 see no noise (act_sb uses only the stop-bar zone, v4 reads queue counts)"
+ ]
+}

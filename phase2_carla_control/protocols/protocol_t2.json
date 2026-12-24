@@ -1,0 +1,40 @@
+{
+ "name": "protocol_t2",
+ "frozen_at_local": "2026-12-06 00:21:27 +0330",
+ "label": "CARLA, ground-truth perception, single junction Town05 idx14, two ambulances on A0 and A1 (opposite phases)",
+ "seeds": "2000-2019 (never used for any tuning)",
+ "scenarios": {
+  "equal": "second ambulance spawn distance 30 m (first 30 m), same time",
+  "second_closer": "second ambulance spawn distance 20 m (first 30 m), same time",
+  "second_farther": "second ambulance spawn distance 40 m (first 30 m), same time"
+ },
+ "policies": [
+  "fuzzy",
+  "fuzzy_fair",
+  "fuzzy_credit",
+  "preempt"
+ ],
+ "rule_parameters": {
+  "fuzzy_fair": {
+   "tie_rule": "fair",
+   "fair_eps": 3.0
+  },
+  "fuzzy_credit": {
+   "tie_rule": "credit",
+   "credit_gain": 16.0
+  },
+  "note": "values taken from the abstract-model sweep (S7), NOT tuned in CARLA"
+ },
+ "run_args": "--inflow 0.25 --n-traffic 20 --all-red 2 --amb2-approach A1 --amb2-dt 0",
+ "metrics": [
+  "amb_stopped_s",
+  "amb2_stopped_s",
+  "amb_gap_s",
+  "amb_sum_stopped_s",
+  "norm_stopped_s_per_veh",
+  "switches_per_h"
+ ],
+ "valid_run": "both ambulances spawned and crossed",
+ "stats": "paired by seed, 95% bootstrap, 4000 resamples",
+ "limits": "one pair per run: rotation across repeated events is NOT testable here (only in the abstract model)"
+}

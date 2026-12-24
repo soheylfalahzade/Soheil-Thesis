@@ -1,0 +1,111 @@
+{
+ "name": "protocol_t7",
+ "frozen_at_local": "2026-12-11 00:38:47 +0330",
+ "label": "CARLA Town05 junction idx14, API perception, plain max-pressure family (no emergency layer)",
+ "runner": "carla_runner_v5.py",
+ "policy": "mp_sm: switch only if pressure(other) > pressure(current) + margin (queued vehicles), after min_green; forced switch at max_green",
+ "configs": {
+  "ref": {
+   "min_green": 10.0,
+   "max_green": 60.0,
+   "margin": 0.0
+  },
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0
+  },
+  "c00": {
+   "min_green": 8.431,
+   "max_green": 53.383,
+   "margin": 0.136
+  },
+  "c01": {
+   "min_green": 19.001,
+   "max_green": 39.626,
+   "margin": 2.825
+  },
+  "c02": {
+   "min_green": 9.928,
+   "max_green": 45.039,
+   "margin": 0.971
+  },
+  "c03": {
+   "min_green": 17.987,
+   "max_green": 70.073,
+   "margin": 2.226
+  },
+  "c04": {
+   "min_green": 16.488,
+   "max_green": 49.003,
+   "margin": 5.618
+  },
+  "c05": {
+   "min_green": 11.792,
+   "max_green": 64.462,
+   "margin": 1.361
+  },
+  "c06": {
+   "min_green": 14.984,
+   "max_green": 37.45,
+   "margin": 5.096
+  },
+  "c07": {
+   "min_green": 6.72,
+   "max_green": 77.147,
+   "margin": 3.518
+  },
+  "c08": {
+   "min_green": 14.842,
+   "max_green": 59.762,
+   "margin": 4.696
+  },
+  "c09": {
+   "min_green": 9.348,
+   "max_green": 71.194,
+   "margin": 3.858
+  },
+  "c10": {
+   "min_green": 13.106,
+   "max_green": 30.271,
+   "margin": 1.916
+  }
+ },
+ "ranges": {
+  "min_green": [
+   6.0,
+   20.0
+  ],
+  "max_green": [
+   30.0,
+   80.0
+  ],
+  "margin": [
+   0.0,
+   6.0
+  ]
+ },
+ "lhs_rng_seed": 7,
+ "seeds": "3300-3309 (fresh)",
+ "levels": {
+  "mod": "--inflow 0.25 --n-traffic 20 --all-red 2",
+  "heavy": "--inflow 0.5 --n-traffic 40 --all-red 2"
+ },
+ "J_normal": "norm_stopped_s_per_veh + 0.1 * max_wait_s (defined here for this screening; not the P2 J)",
+ "metrics": [
+  "J_normal",
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "norm_crossed_per_min",
+  "switches_per_h",
+  "box_jam_s",
+  "gridlock run = box_jam_s > 0"
+ ],
+ "stats": "paired by seed against ref, mean difference, 95% bootstrap 4000; Spearman rank correlation of per-configuration mean J_normal between levels; least-squares main effects on standardized parameters (descriptive, 13 points, no interval)",
+ "limits": [
+  "10 seeds per cell: intervals will be wide; this screens, it does not select a controller",
+  "one junction, two demand levels, one weather, API perception",
+  "gridlock in heavy traffic is largely seed-driven (T6); J_normal in heavy includes gridlock seeds; a gridlock-free-seed view is reported as exploratory (chosen by outcome)",
+  "no configuration here is a candidate for deployment; nothing is tuned on these seeds"
+ ]
+}

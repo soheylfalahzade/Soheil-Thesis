@@ -1,0 +1,57 @@
+{
+ "n_images": 300,
+ "rounds": 5,
+ "gpu_clocks_per_round": [
+  "1687 MHz, 43, 27.07 W",
+  "352 MHz, 56, 51.06 W",
+  "180 MHz, 63, 54.02 W",
+  "277 MHz, 67, 55.55 W",
+  "277 MHz, 65, 43.14 W"
+ ],
+ "note": "end-to-end per image, batch 1, GPU synchronised, random validation sample (fold 0), order randomised per round",
+ "light": {
+  "ms_mean_median_over_rounds": 5.726538469998559,
+  "ms_mean_range": [
+   5.53332066666447,
+   5.832573490001778
+  ],
+  "ms_p95_median": 6.581348900027706,
+  "escalation_rate": null
+ },
+ "heavy": {
+  "ms_mean_median_over_rounds": 27.050958026673015,
+  "ms_mean_range": [
+   26.79861546666719,
+   27.680378383330055
+  ],
+  "ms_p95_median": 28.55643385003077,
+  "escalation_rate": null
+ },
+ "cascade_a0.015": {
+  "ms_mean_median_over_rounds": 13.081281199998406,
+  "ms_mean_range": [
+   12.983106856664412,
+   13.579739193333657
+  ],
+  "ms_p95_median": 33.70348965000289,
+  "escalation_rate": 0.26666666666666666
+ },
+ "cascade_a0.02": {
+  "ms_mean_median_over_rounds": 13.06929411666412,
+  "ms_mean_range": [
+   12.848439353332045,
+   13.940164146665287
+  ],
+  "ms_p95_median": 34.17500819998054,
+  "escalation_rate": 0.2633333333333333
+ },
+ "cascade_a0.03": {
+  "ms_mean_median_over_rounds": 12.83997127999669,
+  "ms_mean_range": [
+   12.744976946669718,
+   13.639815706661315
+  ],
+  "ms_p95_median": 34.22443879993011,
+  "escalation_rate": 0.25333333333333335
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "name": "protocol_t4",
+ "frozen_at_local": "2026-12-07 23:40:07 +0330",
+ "label": "CARLA, hybrid perception: detector class evidence + oracle lane/distance/speed; camera on target approach A0 only",
+ "modes": {
+  "oracle": "existing hybrid, association by projected-box IoU, track id = actor id",
+  "trk5": "Ultralytics ByteTrack (default bytetrack.yaml), 5 frames/s, track id from the tracker",
+  "trk10": "same at 10 frames/s"
+ },
+ "seeds": "3000-3019 (no tuning)",
+ "weathers": [
+  "ClearNoon",
+  "Fog"
+ ],
+ "policy": "fuzzy",
+ "run_args": "--inflow 0.25 --n-traffic 20 --all-red 2 --det-conf 0.5",
+ "detector": "CARLA-fine-tuned YOLOv8n, imgsz 960, device cpu, detector floor conf 0.1 in tracker mode (ByteTrack second association), emergency report threshold 0.5",
+ "metrics": [
+  "amb_stopped_s",
+  "amb_time_to_cross_s",
+  "det_first_vis_t",
+  "det_first_emerg_t",
+  "trk_emerg_age_at_first_s",
+  "trk_id_switches_emerg",
+  "trk_id_switches_all",
+  "trk_fp_tracks",
+  "trk_fp_max_age_s",
+  "det_fp_emerg_frames",
+  "det_ms_mean"
+ ],
+ "stats": "paired by seed, 95% bootstrap, 4000 resamples",
+ "limits": "single ambulance, one camera, ClearNoon and Fog only; association of tracks to actors for lane/distance/speed is oracle; ByteTrack default parameters"
+}

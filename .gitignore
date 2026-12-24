@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.jsonl
+*.log
+*.pt
+*.pth
+*.onnx
+*.zip
+*.tar.gz
+.env
+.venv/
+*.egg-info/
+.pytest_cache/

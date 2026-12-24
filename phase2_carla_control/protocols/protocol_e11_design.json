@@ -1,0 +1,49 @@
+{
+ "label": "E11 scheduled timing parameters; CARLA Town05 idx14, API perception, queue-pressure family, no emergency layer",
+ "runner": "carla_runner_v7.py",
+ "arms": {
+  "ref": {
+   "min_green": 10.0,
+   "max_green": 60.0,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "v4": {
+   "min_green": 6.684,
+   "max_green": 72.28,
+   "margin": 0.0,
+   "beta": 0.0
+  },
+  "sched": "soft interpolation v4 (w=0) -> ref (w=1); w = clip((L-theta_lo)/(theta_hi-theta_lo),0,1); L = EMA(tau 60 s) of total queue seen by the controller"
+ },
+ "levels": {
+  "mod": "--inflow 0.25 --n-traffic 20 --all-red 2",
+  "hi2": "--inflow 0.4 --n-traffic 30 --all-red 2",
+  "heavy": "--inflow 0.5 --n-traffic 40 --all-red 2"
+ },
+ "calibration": "ref, seeds 3400-3409, levels hi2 and heavy: mean per-run q_ema60_mean; theta_lo = mean(hi2); theta_hi = (mean(hi2) + mean(heavy))/2; must satisfy theta_hi > theta_lo",
+ "test_seeds": "3500-3529 (fresh)",
+ "J_normal": "norm_stopped_s_per_veh + 0.1 * max_wait_s",
+ "criteria": [
+  "mod: upper 95% bound of paired J_normal (sched - v4) <= +0.5",
+  "hi2: upper 95% bound of paired J_normal (sched - v4) <= +1.5",
+  "heavy: upper 95% bound of paired J_normal (sched - ref) <= +2.0 (expected to be inconclusive: heavy-level J is dominated by seed-driven gridlock, SD of paired differences about 14 in T8)"
+ ],
+ "secondary": [
+  "norm_stopped_s_per_veh",
+  "max_wait_s",
+  "norm_crossed_per_min",
+  "box_jam_s",
+  "gridlock runs (box_jam_s > 0)",
+  "amb crossed",
+  "sched_w_mean"
+ ],
+ "stats": "paired by seed, mean difference, 95% bootstrap 4000",
+ "limits": [
+  "theta rule is a heuristic from one level contrast (T9: v4 better at 0.4/30, worse at 0.5/40)",
+  "two parameter sets only; one junction; one weather; API perception",
+  "levels are flag settings, not measured saturation"
+ ],
+ "name": "protocol_e11_design",
+ "frozen_at_local": "2026-12-12 21:57:17 +0330"
+}

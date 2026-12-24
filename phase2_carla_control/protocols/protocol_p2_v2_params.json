@@ -1,0 +1,132 @@
+{
+ "v3_fuzzy_tuned": {
+  "q_scale": 0.547,
+  "low_free": 0.164,
+  "med_free": 0.695,
+  "high_free": 0.707,
+  "wait_long_free": 0.59,
+  "switch_margin": 0.024,
+  "min_green": 8.744,
+  "max_green": 57.203
+ },
+ "v4_mp_tuned": {
+  "min_green": 6.684,
+  "max_green": 72.28
+ },
+ "rule": "top-3 per variant by J on tune seeds; re-run on select seeds 130-149; lowest J on select seeds is frozen",
+ "frozen_at_local": "2026-12-05 03:39:55 +0330",
+ "selection_table": {
+  "v3_fuzzy_tuned": [
+   {
+    "idx": 14,
+    "params": {
+     "q_scale": 0.617,
+     "low_free": 0.333,
+     "med_free": 0.662,
+     "high_free": 0.975,
+     "wait_long_free": 0.804,
+     "switch_margin": 0.04,
+     "min_green": 8.006,
+     "max_green": 69.397
+    },
+    "J_tune": 5.25698706522236,
+    "J_select": 8.322551195162653,
+    "amb_stopped_s": 6.9,
+    "norm_stopped_s_per_veh": 3.2775511951626526,
+    "max_wait_s": 15.95,
+    "switches_per_h": 176.14285714285714,
+    "norm_crossed_per_min": 7.7142857142857135,
+    "false_preempt_s": 0.0
+   },
+   {
+    "idx": 6,
+    "params": {
+     "q_scale": 0.603,
+     "low_free": 0.203,
+     "med_free": 0.452,
+     "high_free": 0.963,
+     "wait_long_free": 0.663,
+     "switch_margin": 0.008,
+     "min_green": 8.021,
+     "max_green": 46.45
+    },
+    "J_tune": 5.46871909136615,
+    "J_select": 8.480316777406497,
+    "amb_stopped_s": 7.0,
+    "norm_stopped_s_per_veh": 3.355316777406496,
+    "max_wait_s": 16.25,
+    "switches_per_h": 181.28571428571428,
+    "norm_crossed_per_min": 7.692857142857143,
+    "false_preempt_s": 0.0
+   },
+   {
+    "idx": 20,
+    "params": {
+     "q_scale": 0.547,
+     "low_free": 0.164,
+     "med_free": 0.695,
+     "high_free": 0.707,
+     "wait_long_free": 0.59,
+     "switch_margin": 0.024,
+     "min_green": 8.744,
+     "max_green": 57.203
+    },
+    "J_tune": 5.526987065222359,
+    "J_select": 8.307155938245655,
+    "amb_stopped_s": 6.9,
+    "norm_stopped_s_per_veh": 3.272155938245657,
+    "max_wait_s": 15.85,
+    "switches_per_h": 176.14285714285714,
+    "norm_crossed_per_min": 7.692857142857143,
+    "false_preempt_s": 0.0
+   }
+  ],
+  "v4_mp_tuned": [
+   {
+    "idx": 6,
+    "params": {
+     "min_green": 6.684,
+     "max_green": 72.28
+    },
+    "J_tune": 6.295714443938127,
+    "J_select": 6.406633417189087,
+    "amb_stopped_s": 5.95,
+    "norm_stopped_s_per_veh": 2.3166334171890868,
+    "max_wait_s": 11.15,
+    "switches_per_h": 165.85714285714283,
+    "norm_crossed_per_min": 7.65,
+    "false_preempt_s": 0.0
+   },
+   {
+    "idx": 13,
+    "params": {
+     "min_green": 8.167,
+     "max_green": 48.807
+    },
+    "J_tune": 6.403414891744411,
+    "J_select": 9.97162031700089,
+    "amb_stopped_s": 10.85,
+    "norm_stopped_s_per_veh": 2.9316203170008897,
+    "max_wait_s": 16.15,
+    "switches_per_h": 180.0,
+    "norm_crossed_per_min": 7.885714285714286,
+    "false_preempt_s": 0.0
+   },
+   {
+    "idx": 10,
+    "params": {
+     "min_green": 10.433,
+     "max_green": 85.009
+    },
+    "J_tune": 6.59891372353137,
+    "J_select": 8.877270179585599,
+    "amb_stopped_s": 8.5,
+    "norm_stopped_s_per_veh": 3.1822701795855988,
+    "max_wait_s": 14.45,
+    "switches_per_h": 174.85714285714283,
+    "norm_crossed_per_min": 7.864285714285714,
+    "false_preempt_s": 0.0
+   }
+  ]
+ }
+}

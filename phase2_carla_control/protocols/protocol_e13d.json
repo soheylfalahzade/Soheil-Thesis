@@ -1,0 +1,64 @@
+{
+ "name": "protocol_e13d",
+ "frozen_at_local": "2026-12-14 02:48:38 +0330",
+ "runner": "carla_runner_v8.py",
+ "controller": {
+  "min_green": 10.0,
+  "max_green": 60.0,
+  "margin": 0.0,
+  "beta": 0.0
+ },
+ "cells": [
+  {
+   "level": "heavy",
+   "all_red": 2,
+   "seeds": "3400-3429"
+  },
+  {
+   "level": "heavy",
+   "all_red": 3,
+   "seeds": "3400-3429"
+  },
+  {
+   "level": "heavy",
+   "all_red": 4,
+   "seeds": "3400-3429"
+  },
+  {
+   "level": "mod",
+   "all_red": 2,
+   "seeds": "3400-3409"
+  },
+  {
+   "level": "mod",
+   "all_red": 3,
+   "seeds": "3400-3409"
+  },
+  {
+   "level": "mod",
+   "all_red": 4,
+   "seeds": "3400-3409"
+  }
+ ],
+ "levels": {
+  "mod": "--inflow 0.25 --n-traffic 20",
+  "heavy": "--inflow 0.5 --n-traffic 40"
+ },
+ "measured": [
+  "saturation headway (bursts of >= 4 green crossings, 1 s resolution)",
+  "start-up delay of the first crossing after a green onset with queue >= 2",
+  "crossing speed",
+  "arrival rate per approach",
+  "fraction of crossings during yellow / all-red",
+  "vehicles in the box and approaching/dilemma vehicles when a switch starts",
+  "box snapshot and 12-step history at the first gridlock"
+ ],
+ "all_red_sweep": "paired by seed against the T8 ref runs (all-red 2); J_normal = norm_stopped_s_per_veh + 0.1 * max_wait_s; gridlock runs = box_jam_s > 0; descriptive, no success criterion fixed in advance",
+ "determinism_check": "all-red 2 runs with instrumentation vs T8 ref on the same seeds",
+ "limits": [
+  "crossing time has 1 s resolution (control step)",
+  "'crossing' = first step the vehicle is no longer assigned to the approach after being within 12 m of the stop line",
+  "headway/start-up estimates describe CARLA Traffic Manager vehicles on this junction only",
+  "30 (heavy) and 10 (mod) seeds per cell: gridlock counts are small numbers"
+ ]
+}

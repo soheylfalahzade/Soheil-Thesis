@@ -1,0 +1,36 @@
+{
+ "label": "E12b: tracker-based queue estimate of A0, lateral-tolerance fix and attribution; CARLA Town05 idx14",
+ "runner": "carla_runner_v9.py",
+ "controller": {
+  "min_green": 10.0,
+  "max_green": 60.0,
+  "margin": 0.0,
+  "beta": 0.0
+ },
+ "variants": [
+  "m3_l5_t1_w7",
+  "m3_l5_t1_w3.5",
+  "m3_l5_t1_w2.5",
+  "m5_l10_t1_w7",
+  "m5_l10_t1_w3.5",
+  "m5_l10_t1_w2.5",
+  "m5_l10_t0.6_w7",
+  "m5_l10_t0.6_w3.5",
+  "m5_l10_t0.6_w2.5"
+ ],
+ "development": "seeds 3800-3809, levels mod and heavy, ClearNoon, --q-dev (recorded, not fed); selection: smallest pooled MAE vs the API queue, tie: smaller |bias|",
+ "gate": {
+  "mae": 0.5,
+  "abs_bias": 0.25,
+  "r": 0.7
+ },
+ "gate_rule": "chosen variant: pooled MAE <= 0.5 and |bias| <= 0.25 and Pearson r >= 0.7; otherwise stop",
+ "test": "seeds 3900-3929, cells mod/ClearNoon, heavy/ClearNoon, mod/Fog, arms api and trkq; no-harm: upper bound of paired J (trkq - api) at mod/ClearNoon <= +0.5",
+ "limits": [
+  "only A0 is estimated",
+  "one fix attempt: if the gate fails the tracker queue is reported as not controller-ready",
+  "the gate thresholds are in vehicles of A0 queue (mean API queue is 0.3 to 0.7)"
+ ],
+ "name": "protocol_e12b_design",
+ "frozen_at_local": "2026-12-14 08:42:49 +0330"
+}
