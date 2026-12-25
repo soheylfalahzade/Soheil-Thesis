@@ -62,6 +62,8 @@ class SimSpec:
     carla_override: dict | None = None
     peak_hour: int = 17
     net_cache_dir: str | None = None
+    drain_max_s: float = 0.0
+    fcd_path: str | None = None
 
 
 def _ensure_sumo_tools() -> None:
@@ -99,6 +101,10 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
     """Execute one closed-loop SUMO episode and return comprehensive control & perception metrics."""
     _ensure_sumo_tools()
     import traci
+    import traci.constants as tc
+    use_lib = os.environ.get("RCC_LIBSUMO") == "1"
+    if use_lib:
+        import libsumo as traci
 
     tmp = Path(tempfile.mkdtemp(prefix="rcc_sim_"))
     conn = None
@@ -139,7 +145,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
 
         trip_p = tmp / "tripinfo.xml"
         label = f"rcc_{uuid.uuid4().hex[:10]}"
-        traci.start([
+        cmd = [
             "sumo", "-n", str(net_p), "-r", str(rou_p),
             "--seed", str(spec.seed),
             "--step-length", "1.0",
@@ -148,8 +154,16 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
             "--no-warnings", "true",
             "--duration-log.disable", "true",
             "--tripinfo-output", str(trip_p),
-        ], label=label)
-        conn = traci.getConnection(label)
+            "--tripinfo-output.write-unfinished", "true",
+        ]
+        if spec.fcd_path:
+            cmd += ["--fcd-output", spec.fcd_path, "--device.fcd.period", "6"]
+        if use_lib:
+            traci.start(cmd)
+            conn = traci
+        else:
+            traci.start(cmd, label=label)
+            conn = traci.getConnection(label)
 
         tls_ids = sorted(conn.trafficlight.getIDList())
         metas: dict[str, TLSMeta] = {}
@@ -196,7 +210,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                 ]
                 conn.trafficlight.setProgramLogic(
                     tl,
-                    traci.trafficlight.Logic("act", traci.constants.TRAFFICLIGHT_TYPE_ACTUATED, 0, act_phases),
+                    traci.trafficlight.Logic("act", tc.TRAFFICLIGHT_TYPE_ACTUATED, 0, act_phases),
                 )
                 conn.trafficlight.setProgram(tl, "act")
 
@@ -227,8 +241,10 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
         rho_hat: dict[str, float] = {eid: 1.0 for eid in g.edges}
 
         step = 0
-        while step < int(spec.duration_s):
+        teleports = 0
+        while step < int(spec.duration_s) or (step < int(spec.drain_max_s) and conn.simulation.getMinExpectedNumber() > 0):
             conn.simulationStep()
+            teleports += conn.simulation.getStartingTeleportNumber()
             t_s = float(conn.simulation.getTime())
             step += 1
 
@@ -418,12 +434,14 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                 conn.trafficlight.setRedYellowGreenState(tl, ryg)
                 dec_ms_list.append((time.perf_counter() - t0_dec) * 1000.0)
 
-        undrained = int(conn.vehicle.getIDCount())
+        undrained = int(conn.simulation.getMinExpectedNumber())
+        sim_end_s = step
         conn.close()
         conn = None
 
         cor_losses: list[float] = []
         oth_losses: list[float] = []
+        delays: list[float] = []
         all_losses: list[float] = []
         ev_dur = spec.duration_s - (spec.ev_depart_s or 0.0)
         if trip_p.exists():
@@ -432,10 +450,13 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                 vid = ti.attrib.get("id", "")
                 loss = float(ti.attrib.get("timeLoss", 0.0))
                 dur = float(ti.attrib.get("duration", 0.0))
+                done = float(ti.attrib.get("arrival", -1.0)) >= 0.0
+                delay = loss + float(ti.attrib.get("departDelay", 0.0))
                 if vid == "ev_0":
                     ev_dur = dur
-                    ev_crossed = True
+                    ev_crossed = done
                     continue
+                delays.append(delay)
                 all_losses.append(loss)
                 if vid.startswith("cor_"):
                     cor_losses.append(loss)
@@ -477,6 +498,10 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
             "false_preempt_s": float(false_preempt_s),
             "throughput": len(all_losses),
             "undrained": undrained,
+            "delay_s": float(np.mean(delays)) if delays else 0.0,
+            "delay_p95_s": float(np.percentile(delays, 95)) if delays else 0.0,
+            "teleports": teleports,
+            "sim_end_s": sim_end_s,
             "spillback_rate": float(spill_rate),
             "gridlock_flag": gridlock_flag,
             "switches_per_h": float(switches_per_h),
@@ -493,6 +518,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
             "short_greens": shell.metrics.short_greens,
         }
     finally:
+        shutil.rmtree(tmp, ignore_errors=True) if conn is None else None
         if conn is not None:
             try:
                 conn.close()

@@ -35,17 +35,11 @@ ft = list(csv.DictReader(open(R / "phase2_carla_control/results/detector_finetun
 for col in ["mAP50(B)", "mAP50-95(B)", "precision(B)", "recall(B)"]:
     has("%.3f" % float(ft[-1]["metrics/" + col]))
 
-rows = list(csv.DictReader(open(R / "phase3_sumo_corridor/results/all_runs.csv")))
-assert len(rows) == 1082
-def mean(exp, col, **kw):
-    return st.mean(float(r[col]) for r in rows if r["experiment"] == exp and all(r[k] == v for k, v in kw.items()))
-for c in ["actuated", "fuzzy_sugeno", "maxpressure", "va_g", "fixed"]:
-    has("| %s | %.2f |" % (c, mean("ctrl_perception", "network_loss_s", controller=c)))
-for city in ["Amsterdam", "Barcelona", "Manhattan", "Yazd"]:
-    cells = ["%.2f / %.3f" % (mean("oos_multicity", "network_loss_s", controller=c, network=city),
-                              mean("oos_multicity", "spillback_rate", controller=c, network=city))
-             for c in ["actuated", "fuzzy_sugeno", "maxpressure", "fixed"]]
-    has("| %s | %s |" % (city, " | ".join(cells)))
+import sys
+sys.path.insert(0, str(R / "phase3_sumo_corridor/experiments"))
+import analyze_full
+assert analyze_full.block(R / "phase3_sumo_corridor/results/runs_full.csv") in md, "SUMO block is stale"
+assert md.count("```math") == len(re.findall(r"```math\n.*?\n```", md, re.S))
 
 C = R / "reports/carla"
 # (report, text in report, text in README)

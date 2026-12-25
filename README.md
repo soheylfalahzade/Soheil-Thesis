@@ -15,9 +15,9 @@ Three connected stages: vehicle detection, single-intersection control in CARLA 
 | Detector cascade, mean latency | `27.05` to `12.84-13.08 ms` | `p95` rises from `28.56` to `33.70-34.22 ms` |
 | Detector fine-tuned on CARLA frames | mAP50 `0.940`, mAP50-95 `0.852` | simulator images, validation split |
 | Actuated control `va_g` (CARLA) | 4 of 4 planned contrasts pass Holm correction | straight-only traffic, one intersection |
-| Four cameras instead of simulator state | median `+0.68 s` delay, `p99` `341-406 ms` | 16 paired runs |
+| Four cameras instead of simulator state | E18 median `+0.68 s`, E19 mean `+0.06 s`, E18 `p99` `341-406 ms` | 16 and 80 paired runs |
 | Safety shell under injected faults | `0` violations | simulation only |
-| Fuzzy Sugeno on 4 OSM city networks | lower mean loss than Max-Pressure in 3 of 4 | short runs, 3 seeds, see 2.3 |
+| Fuzzy Sugeno against Max-Pressure, city networks | supported in 4 of 8 cells, worse in 4 | full runs, simulation |
 
 ## Contents
 
@@ -154,47 +154,140 @@ Over all 16 runs the mean difference is `+0.93 s [+0.12, +1.72]`. Recall of stop
 <p align="center"><img src="assets/figures/phase2/fig_p2_cam4_zero_api.png" width="95%" alt="Four-camera results"/></p>
 <p align="center"><img src="assets/figures/phase2/fig_p2_mechanism_window.png" width="96%" alt="Signal behaviour over a time window"/></p>
 
+<!--E19-->
+#### Added seeds (E19)
+
+<p align="center"><img src="assets/figures/phase2/carla_cam4.gif" width="95%" alt="Four-camera control, oblique and top views"/></p>
+<p align="center"><img src="assets/figures/phase2/carla_ev.gif" width="95%" alt="Emergency priority run"/></p>
+
+Fresh seeds: 20 per camera cell and 30 per emergency arm. One Holm family of 7 contrasts.
+
+| Contrast | Difference (s), 95% BCa | Holm p | Verdict |
+| :--- | :--- | :--- | :--- |
+| cameras minus simulator state, light ClearNoon | `+0.10 [-0.31, +0.49]` | 1.0000 | non-inferior |
+| cameras minus simulator state, light Fog | `+0.18 [-0.22, +0.49]` | 1.0000 | non-inferior |
+| cameras minus simulator state, busy ClearNoon | `+0.02 [-0.73, +0.77]` | 1.0000 | non-inferior |
+| cameras minus simulator state, busy Fog | `-0.07 [-0.76, +0.73]` | 1.0000 | non-inferior |
+| fva_fe minus preempt | `-5.42 [-6.81, -3.77]` | 0.0003 | supported |
+| fva_fe minus va_g_em | `+0.27 [-0.33, +1.50]` | 1.0000 | non-inferior |
+| fva_fe minus va_g_fe | `+0.27 [-0.32, +1.52]` | 1.0000 | non-inferior |
+
+Pooled over 80 camera runs: `+0.06 s [-0.24, +0.37]` (cells share traffic seeds, so this interval is descriptive).
+
+Emergency vehicles that crossed: `120` of `120`.
+<!--/E19-->
+
 ### 2.3 Network study (SUMO)
 
-The 1,082 published episodes are the **quick profile**: 360 s simulated time and 2 or 3 seeds. Treat the rankings as indicative. Raw rows are in [all_runs.csv](phase3_sumo_corridor/results/all_runs.csv).
+<!--SUMO-->
+10880 runs. Each run simulates 900 s with 720 s of demand, then continues until the network is empty (cap 5,400 s). City cells use 32 seeds, averaged over three perception modes. The cost is time loss plus departure delay over all trips:
 
-<p align="center"><img src="assets/figures/phase3/fig_p3_city_maps.png" width="98%" alt="Four city networks"/></p>
+The Python hash seed is fixed at 0. Some controllers depend on set iteration order, so another seed shifts individual runs.
 
-Synthetic grids ([report](reports/sumo/REPORT.md)):
+```math
+D = \frac{1}{N}\sum_{i=1}^{N} (L_i + W_i)
+```
 
-| Controller | Network loss (s) | Corridor loss (s) | p95 (s) | Spillback |
-| :--- | :---: | :---: | :---: | :---: |
-| actuated | 39.74 | 81.01 | 100.61 | 0.001 |
-| fuzzy_sugeno | 48.69 | 85.25 | 120.32 | 0.000 |
-| maxpressure | 51.44 | 101.63 | 131.68 | 0.000 |
-| va_g | 56.24 | 101.75 | 135.00 | 0.001 |
-| fixed | 57.72 | 126.58 | 148.23 | 0.005 |
+| City | Cameras | actuated | fuzzy_sugeno | maxpressure | va_g | fixed |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Amsterdam | 30% | 65.1 | 79.6 | 70.9 | 132.4 | 190.8 |
+| Amsterdam | 100% | 65.1 | 79.2 | 69.6 | 130.4 | 190.8 |
+| Barcelona | 30% | 35.4 | 225.7 | 636.7 | 231.5 | 168.0 |
+| Barcelona | 100% | 35.4 | 69.3 | 37.7 | 43.5 | 168.0 |
+| Manhattan | 30% | 35.9 | 134.8 | 196.8 | 178.6 | 133.4 |
+| Manhattan | 100% | 35.9 | 53.4 | 43.7 | 63.2 | 133.4 |
+| Yazd | 30% | 217.1 | 528.6 | 1238.3 | 615.2 | 472.3 |
+| Yazd | 100% | 217.1 | 298.2 | 373.0 | 334.0 | 472.3 |
 
-City networks, mean network loss in seconds and spillback rate (9 runs per cell):
+- Fuzzy against `maxpressure`: lower delay with support in 4 of 8 cells, higher delay with support in 4.
 
-| City | actuated | fuzzy_sugeno | maxpressure | fixed |
-| :--- | :---: | :---: | :---: | :---: |
-| Amsterdam | 29.13 / 0.001 | 26.70 / 0.000 | 28.81 / 0.000 | 30.75 / 0.001 |
-| Barcelona | 32.52 / 0.002 | 59.94 / 0.042 | 56.02 / 0.066 | 63.81 / 0.040 |
-| Manhattan | 30.69 / 0.000 | 53.29 / 0.004 | 60.39 / 0.010 | 54.91 / 0.003 |
-| Yazd | 33.81 / 0.022 | 41.99 / 0.048 | 45.32 / 0.084 | 42.22 / 0.042 |
+- Fuzzy against `fixed`: lower delay with support in 5 of 8 cells, higher delay with support in 2.
 
-`actuated` has the lowest loss in three cities. `fuzzy_sugeno` is first only in Amsterdam. It has less spillback than Max-Pressure in Barcelona, Manhattan and Yazd, but not less than fixed timing in Barcelona, Manhattan or Yazd. Many vehicles had not finished when the runs ended, and the emergency vehicle often did not arrive, so city-level emergency times are not reported here.
+- Fuzzy against `va_g`: lower delay with support in 6 of 8 cells, higher delay with support in 1.
 
-The safety shell test recorded `0` violations with the strict shell and `2,699` without it.
+- Fuzzy against `actuated`: lower delay with support in 0 of 8 cells, higher delay with support in 8.
 
-<p align="center">
-<img src="assets/figures/phase3/fig1_budget_pareto.png" width="49%" alt="Camera budget"/>
-<img src="assets/figures/phase3/fig4_multicity_oos.png" width="49%" alt="City comparison"/>
-</p>
-<p align="center">
-<img src="assets/figures/phase3/fig2_perception_robustness.png" width="49%" alt="Perception error modes"/>
-<img src="assets/figures/phase3/fig6_safety_and_latency.png" width="49%" alt="Safety and latency"/>
-</p>
-<p align="center">
-<img src="assets/figures/phase3/fig3_ablation_forest.png" width="49%" alt="Ablation intervals"/>
-<img src="assets/figures/phase3/fig5_ev_tradeoff.png" width="49%" alt="Emergency and traffic trade-off"/>
-</p>
+
+`actuated` is SUMO's built-in controller. It senses every approach directly and bypasses the safety shell, so it is not a like-for-like camera baseline.
+
+Mean teleports per city run: `0.35`. Runs with unfinished vehicles at the cap: `0`. A teleport marks a jam that SUMO removed, so cells with many teleports understate delay.
+
+<details><summary>All primary contrasts (one Holm family)</summary>
+
+| Contrast | Difference (s), 95% BCa | Holm p | Verdict |
+| :--- | :--- | :--- | :--- |
+| Amsterdam, 30% cameras, fuzzy minus maxpressure | `+8.73 [+7.18, +10.44]` | 0.0016 | harmful |
+| Amsterdam, 30% cameras, fuzzy minus fixed | `-111.14 [-115.05, -107.47]` | 0.0016 | supported |
+| Amsterdam, 30% cameras, fuzzy minus va_g | `-52.76 [-55.26, -50.44]` | 0.0016 | supported |
+| Amsterdam, 30% cameras, fuzzy minus actuated | `+14.55 [+12.74, +16.66]` | 0.0016 | harmful |
+| Amsterdam, 100% cameras, fuzzy minus maxpressure | `+9.55 [+8.01, +11.27]` | 0.0016 | harmful |
+| Amsterdam, 100% cameras, fuzzy minus fixed | `-111.56 [-115.63, -107.62]` | 0.0016 | supported |
+| Amsterdam, 100% cameras, fuzzy minus va_g | `-51.17 [-53.48, -48.44]` | 0.0016 | supported |
+| Amsterdam, 100% cameras, fuzzy minus actuated | `+14.13 [+12.19, +16.23]` | 0.0016 | harmful |
+| Barcelona, 30% cameras, fuzzy minus maxpressure | `-410.98 [-421.20, -400.63]` | 0.0016 | supported |
+| Barcelona, 30% cameras, fuzzy minus fixed | `+57.73 [+49.88, +64.20]` | 0.0016 | harmful |
+| Barcelona, 30% cameras, fuzzy minus va_g | `-5.72 [-19.10, +6.10]` | 0.3901 | inconclusive |
+| Barcelona, 30% cameras, fuzzy minus actuated | `+190.31 [+184.94, +195.74]` | 0.0016 | harmful |
+| Barcelona, 100% cameras, fuzzy minus maxpressure | `+31.62 [+29.38, +34.03]` | 0.0016 | harmful |
+| Barcelona, 100% cameras, fuzzy minus fixed | `-98.68 [-106.16, -92.94]` | 0.0016 | supported |
+| Barcelona, 100% cameras, fuzzy minus va_g | `+25.87 [+23.53, +28.41]` | 0.0016 | harmful |
+| Barcelona, 100% cameras, fuzzy minus actuated | `+33.90 [+31.39, +36.59]` | 0.0016 | harmful |
+| Manhattan, 30% cameras, fuzzy minus maxpressure | `-61.96 [-70.90, -54.50]` | 0.0016 | supported |
+| Manhattan, 30% cameras, fuzzy minus fixed | `+1.42 [+0.10, +2.80]` | 0.1083 | inconclusive |
+| Manhattan, 30% cameras, fuzzy minus va_g | `-43.75 [-51.89, -37.16]` | 0.0016 | supported |
+| Manhattan, 30% cameras, fuzzy minus actuated | `+98.90 [+96.41, +102.62]` | 0.0016 | harmful |
+| Manhattan, 100% cameras, fuzzy minus maxpressure | `+9.66 [+8.50, +10.96]` | 0.0016 | harmful |
+| Manhattan, 100% cameras, fuzzy minus fixed | `-80.02 [-82.13, -77.78]` | 0.0016 | supported |
+| Manhattan, 100% cameras, fuzzy minus va_g | `-9.83 [-13.75, -7.00]` | 0.0016 | supported |
+| Manhattan, 100% cameras, fuzzy minus actuated | `+17.46 [+15.97, +19.55]` | 0.0016 | harmful |
+| Yazd, 30% cameras, fuzzy minus maxpressure | `-709.65 [-728.39, -690.06]` | 0.0016 | supported |
+| Yazd, 30% cameras, fuzzy minus fixed | `+56.32 [+45.35, +66.78]` | 0.0016 | harmful |
+| Yazd, 30% cameras, fuzzy minus va_g | `-86.63 [-103.29, -67.61]` | 0.0016 | supported |
+| Yazd, 30% cameras, fuzzy minus actuated | `+311.50 [+301.17, +323.70]` | 0.0016 | harmful |
+| Yazd, 100% cameras, fuzzy minus maxpressure | `-74.74 [-80.39, -69.08]` | 0.0016 | supported |
+| Yazd, 100% cameras, fuzzy minus fixed | `-174.08 [-180.43, -165.72]` | 0.0016 | supported |
+| Yazd, 100% cameras, fuzzy minus va_g | `-35.81 [-43.03, -28.35]` | 0.0016 | supported |
+| Yazd, 100% cameras, fuzzy minus actuated | `+81.11 [+74.66, +86.29]` | 0.0016 | harmful |
+
+</details>
+
+**Emergency vehicle travel time.** Arrival share: `1.000`.
+
+| Contrast | Difference (s), 95% BCa | Holm p | Verdict |
+| :--- | :--- | :--- | :--- |
+| Amsterdam, gated minus none | `+0.88 [-4.62, +8.31]` | 0.8024 | inconclusive |
+| Amsterdam, gated minus hard_preempt | `+5.91 [+0.25, +12.84]` | 0.2972 | inconclusive |
+| Barcelona, gated minus none | `-83.34 [-96.93, -71.16]` | 0.0004 | supported |
+| Barcelona, gated minus hard_preempt | `+13.91 [+4.43, +23.78]` | 0.0382 | harmful |
+| Manhattan, gated minus none | `-23.03 [-31.94, -15.35]` | 0.0007 | supported |
+| Manhattan, gated minus hard_preempt | `+16.16 [-14.92, +39.45]` | 0.4978 | inconclusive |
+| Yazd, gated minus none | `-49.06 [-65.53, -31.38]` | 0.0007 | supported |
+| Yazd, gated minus hard_preempt | `+24.69 [-9.13, +58.94]` | 0.4908 | inconclusive |
+
+**Demand sensitivity** (mean delay, s):
+
+| Demand | actuated | fixed | fuzzy_sugeno | maxpressure |
+| :--- | :--- | :--- | :--- | :--- |
+| high | 100.0 | 248.6 | 256.8 | 543.9 |
+| low | 85.3 | 237.1 | 227.3 | 513.8 |
+
+**Estimators under mixed camera faults:**
+
+| Estimator | Delay (s) | MAPE |
+| :--- | :--- | :--- |
+| blind_prior | 54.10 | 0.024 |
+| laplacian_tomography | 66.69 | 0.190 |
+| neighbor_interp | 87.30 | 0.305 |
+| reliability_tomography | 65.52 | 0.184 |
+
+**Safety shell.** Violations with the strict shell: `0`. Without it: `80063`.
+
+<p align="center"><img src="assets/figures/phase3/fig_p3_city_maps.png" width="95%" alt="Four city networks"/></p>
+<p align="center"><img src="assets/figures/phase3/sumo_yazd.gif" width="95%" alt="Yazd traffic under two controllers"/></p>
+<p align="center"><img src="assets/figures/phase3/sumo_amsterdam.gif" width="95%" alt="Amsterdam traffic under two controllers"/></p>
+<p align="center"><img src="assets/figures/phase3/full_city_delay.png" width="95%" alt="Delay by city"/></p>
+<p align="center"><img src="assets/figures/phase3/full_forest.png" width="95%" alt="Paired contrasts"/></p>
+<!--/SUMO-->
 
 ## 3. Claims and evidence
 
@@ -206,17 +299,17 @@ The safety shell test recorded `0` violations with the strict shell and `2,699` 
 | Safety shell blocks unsafe transitions | supported in simulation | [T3b](reports/carla/REPORT_E18_T3b.md) |
 | Trust supervisor reduces blackout delay | supported, no gain from fuzziness | [T1b](reports/carla/REPORT_E18_T1b.md) |
 | `fva_fe` beats plain preemption | supported | [Fb](reports/carla/REPORT_E18_Fb.md) |
-| `fva_fe` beats non-fuzzy priority | not supported | [Fb](reports/carla/REPORT_E18_Fb.md) |
-| Four-camera control runs under 1 s per step | supported, with higher delay | [Cam4](reports/carla/REPORT_E18_Cam4.md) |
-| `fuzzy_sugeno` beats Max-Pressure on city networks | partial: 3 of 4, short runs | [SUMO](reports/sumo/REPORT.md) |
+| `fva_fe` beats non-fuzzy priority | not supported (30 new seeds) | [E19](reports/carla/REPORT_E19.md) |
+| Four-camera control runs under 1 s per step | supported; E19 delay gap stays within the 2 s margin | [Cam4](reports/carla/REPORT_E18_Cam4.md) |
+| `fuzzy_sugeno` beats Max-Pressure on city networks | partial: 4 of 8 cells | [full SUMO study](reports/sumo/REPORT_FULL.md) |
 | Laplacian tomography helps under camera faults | not supported | [SUMO](reports/sumo/REPORT.md) |
 
 ## 4. Limits
 
 - One CARLA intersection, straight-only traffic in the confirmation runs, no pedestrians and no protected turns.
 - One image group accounts for 67.2% of the emergency holdout.
-- Four-camera cells have 4 seeds each.
-- The longer SUMO profile (900 s, up to 16 seeds) is not complete.
+- The four-camera test has 4 seeds per cell in E18 and 20 new seeds per cell in E19.
+- SUMO demand is synthetic, not measured counts, and each city is a compact district.
 - Field use would need local data, night and glare tests, and certified conflict monitoring.
 
 ## 5. Layout and quick start
