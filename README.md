@@ -133,13 +133,15 @@ Traffic surveillance datasets collected from stationary cameras or vehicle dashc
 Rather than executing multiple complex detectors in parallel, which consumes prohibitive edge computing resources (`79.1 M` parameters, `103.90 ms/img`), we structure inference as an uncertainty-driven cascade. The light model (`YOLOv8n`, `3.0 M` parameters, `5.73 ms`) inspects every frame. An escalation gate checks candidate detections `b` with score `s(b) >= 0.02` and triggers the transformer detector (`RT-DETR-l`, `32.8 M` parameters, `27.05 ms`) only when an uncertain prediction falls within a calibrated confidence band:
 
 ```math
-E(x; \mathrm{lo}, \mathrm{hi}) = \mathbf{1}\!\left[\exists\, b \in B_L(x) : \mathrm{lo} \le s(b) < \mathrm{hi}ight]
+E(x; \mathrm{lo}, \mathrm{hi}) = \mathbf{1}\![\exists\, b \in B_L(x) : \mathrm{lo} \le s(b) \lt  \mathrm{hi}
+ight]
 ```
 
 We calibrate this gate under two distinct methodologies: a frozen operating point (`lo = 0.25, hi = 0.70`) and a risk-controlled protocol fixing `lo = 0.1361` (the first percentile of cross-validation true-positive emergency detections) and solving for the smallest `hi(alpha)` satisfying a finite-sample Clopper-Pearson upper confidence bound:
 
 ```math
-U\!\left(\widehat{R}(\mathrm{hi});\, n_{	ext{groups}} = 1{,}385,\, \delta = 0.1ight) \le lpha, \qquad lpha \in \{0.015,\, 0.02,\, 0.03\}
+U\!(\widehat{R}(\mathrm{hi});\, n_{	ext{groups}} = 1{,}385,\, \delta = 0.1
+ight) \le lpha, \qquad lpha \in \{0.015,\, 0.02,\, 0.03\}
 ```
 
 Full-cost combination baselines (Weighted Boxes Fusion `WBF`, Non-Maximum Suppression union, soft score averaging, and six out-of-fold stacking meta-learners) serve as computational upper bounds.
@@ -175,21 +177,25 @@ To prevent unhandled exceptions or perception stalls from corrupting physical si
 - **Layer 1 - ETA-Driven Vehicle Actuation (`va_g`):** Unlike queue-only controllers, `va_g` tracks both stationary vehicles and approaching platoons. Green phase `p` is extended as long as any vehicle satisfies:
 
 ```math
-\left(v < 0.5 \;\land\; d \le d_{	ext{det}}ight) \;\lor\; \left(v \ge 0.5 \;\land\; d \le d_{	ext{det}} \;\land\; rac{d}{\max(v, v_{\min})} \le 	au_{	ext{gap}}ight)
+(v \lt  0.5 \;\land\; d \le d_{	ext{det}}
+ight) \;\lor\; (v \ge 0.5 \;\land\; d \le d_{	ext{det}} \;\land\; rac{d}{\max(v, v_{\min})} \le 	au_{	ext{gap}}
+ight)
 ```
 
 The phase terminates when vehicle headways exceed `tau_gap = 3.0 s`, phase duration reaches `G_max = 20.0 s`, or an opposing queue wait time exceeds the starvation threshold (`w_opp >= 40.0 s`).
 - **Layer 2 - Emergency Slack Arbitration (`fva_fe`):** Confirmed emergency vehicles (`confidence >= 0.6`, `track_age >= 1.0 s`) calculate arrival slack:
 
 ```math
-\mathrm{slack} = \mathrm{ETA} - \left(t_{	ext{sw}} + 1.5 + 2.0\,n_qight)
+\mathrm{slack} = \mathrm{ETA} - (t_{	ext{sw}} + 1.5 + 2.0\,n_q
+ight)
 ```
 
 where `t_sw` represents required yellow clearance and `n_q` is the number of queued vehicles ahead. A zero-order Sugeno fuzzy module compares slack against conflicting queue sizes, granting green passage just in time while minimizing civilian queue disruption.
 - **Layer 3 - Sensor Trust Supervisor (`va_s`):** Maintains an exponential moving average of inconsistency between advance camera lists and an independent virtual stop-bar presence detector:
 
 ```math
-r(t) = \min\!\left(1 - \mathrm{lin}(e_{	ext{inc}};\, 0.15, 0.60),\; 1 - \mathrm{lin}(t_{	ext{sil}};\, 3.0, 12.0)ight)
+r(t) = \min\!(1 - \mathrm{lin}(e_{	ext{inc}};\, 0.15, 0.60),\; 1 - \mathrm{lin}(t_{	ext{sil}};\, 3.0, 12.0)
+ight)
 ```
 
 When camera streams experience blackout or severe occlusion, the trust factor smoothly transitions control from advance arrival actuation to conservative queue-pressure fallback.
@@ -201,7 +207,8 @@ To examine how local visual actuation scales across metropolitan road networks, 
 Intersections selected for instrumentation are determined using graph-theoretic criteria: greedy corridor coverage along emergency origin-destination paths, betweenness centrality, and D-optimal graph Laplacian sampling. Along these corridors, an emergency spanner backbone guarantees bounded alternative detours under localized link disruption. Signal controllers communicate local saturation metrics to adjacent junctions via decentralized message-passing, allowing a Sugeno fuzzy anti-spillback mechanism to modulate phase extensions based on downstream link occupancy.
 
 ```math
-D = rac{1}{N}\sum_{i=1}^{N}\left(L_i + W_iight)
+D = rac{1}{N}\sum_{i=1}^{N}(L_i + W_i
+ight)
 ```
 
 ---
