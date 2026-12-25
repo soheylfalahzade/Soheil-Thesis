@@ -71,6 +71,10 @@ Prior work in intelligent signal control spans four separate streams that are se
 - **Emergency prioritization without V2I hardware:** Dedicated priority frameworks such as `EVATL` (`Dodia et al., 2025`), `Passable` (`Alzamzami et al., 2025`), and transit signal coordination (`TransitStream`, `Katzilieris et al., 2026`) achieve high priority gains yet frequently assume dedicated V2I communications or trade off cross-street delay aggressively when naive preemption cuts active platoons.
 - **Re-identification queue control and sparse budgets:** Queue-dissipation Max-Pressure using vehicle re-identification (`Maripini, Ghosh & Vanajakshi, 2025`) and `FHWA` CARMA operational concepts (`FHWA-HRT-22-098`, 2022) motivated feeding tracked arrival kinematics into signal logic, though full-city sparse-camera deployment (`30%` budget) coupled with empirical fog and blackout profiles remained largely untested.
 
+- **Evolutionary timing vs. non-stationary traffic and ensemble limits:** Early adaptive signal studies used genetic algorithms to optimize fixed phase splits (`Singh et al., 2009`), yet static offline schedules fail when directional arrival rates shift mid-cycle. In urban vision, full-cost fusion (NMS, WBF, and meta-learning stackers) improves accuracy only when candidate detectors exhibit balanced complementary errors (`COCO`), whereas asymmetric detector dominance combined with edge latency budgets favours selective light-to-heavy escalation calibrated with finite-sample Clopper-Pearson bounds.
+- **Region-fault road spanners and travel-time resilience:** Spatial disruptions such as floods, earthquakes, or corridor blockages disable all network elements inside a contiguous geographic area rather than independent random links (`Abam et al., 2009`). Recent resilience assessments on real road topologies evaluate link criticality through mission-oriented travel-time multipliers rather than purely topological degree (`Tampekis et al., 2027`; `Borowska-Stefanska et al., 2027`). Coupling sparse camera placement with resilient corridor backbones allows municipalities to monitor critical arterial paths without instrumenting every residential junction.
+- **Sim-to-real perception drift and corner-case failure:** Closed-loop evaluations often simulate sensor faults strictly as binary detector outages (`stuck-off` loops). In real deployments, dense fog, heavy-vehicle occlusion, and low-contrast props introduce continuous tracker `ID` switches, frame-to-frame count jitter, and intermittent latency spikes (`Dong et al., 2027`). Evaluating closed-loop control directly under multi-camera GPU tracking (`YOLOv8n` + `ByteTrack`) and synthetic fault injection exposes where perception errors break queue-based controllers.
+
 | Capability | Typical Vision Benchmarks | Isolated Actuated / MP Studies | Prior EV Preemption | **This System** |
 | :--- | :---: | :---: | :---: | :---: |
 | Perceptual-hash leakage audit (`dHash`) | Rare | No | No | **Yes (`13,161` imgs + `Group 731` audit)** |
@@ -86,6 +90,8 @@ Prior work in intelligent signal control spans four separate streams that are se
 ### 3.1 Phase 1: Perception, Leakage Audit, and Cascade Routing
 
 To prevent near-duplicate images extracted from overlapping traffic clips from inflating validation accuracy, all `13,161` source images are hashed into 64-bit difference hashes (`dHash`). Connected components are formed using Hamming distance `T_group = 2` globally and `T_emerg = 6` within emergency classes, combined with explicit source sequence keys. Any training candidate within `T_purge = 6` bits of validation or holdout images is purged prior to cross-validation.
+
+**Why perceptual-hash grouping and selective escalation instead of standard splitting or full stacking?** Exact checksums (MD5/SHA) catch only byte-identical files, missing re-encoded or consecutive frames from traffic video streams; 64-bit `dHash` connected components capture near-duplicate scenes across camera bursts. Similarly, running all detectors in parallel (`79.1 M` parameters, `103.90 ms`) wastes GPU budget when a single heavy detector already dominates on emergency imagery, whereas running `YOLOv8n` alone (`5.73 ms`) misses small or partially occluded vehicles. Selective escalation balances both constraints inside a single control budget.
 
 Rather than running `YOLOv8n` (`3.0 M` params, `8.1 GFLOPs`), `RT-DETR-l` (`32.8 M`, `109.2 GFLOPs`), and `Faster R-CNN` (`43.3 M`, `559.9 GFLOPs`) sequentially (`79.1 M` total, `103.90 ms/img`), the cascade inspects light-stage boxes `B_L(x)` with confidence `s(b) >= 0.02` and escalates image `x` to `RT-DETR-l` only when:
 
@@ -113,6 +119,8 @@ Full-cost fusion baselines (NMS union, Weighted Boxes Fusion `WBF`, soft score a
 ### 3.2 Phase 2: Four-Layer Single-Intersection Control (CARLA)
 
 At the signalized junction (`Town05_Opt`), four RGB cameras (`1280×720`, `5 Hz`, pitched down `28 deg` from opposite stop lines) stream frames to concurrent GPU `YOLOv8n + ByteTrack` servers (`imgsz=960`). Bounding-box bottom centers `(u_c, v_textbot)` are mapped to road-plane coordinates `(x, y)` via calibrated camera-to-world homography, filtered within lateral lane bounds (`±3.5 m` per approach), and transformed into stop-line distance `d` and EMA-smoothed approach speed `v` without waiting for multi-frame ID stabilization.
+
+**Why four decoupled layers and per-frame homography instead of a single end-to-end controller?** Coupling signal timing rules directly inside a fuzzy or learned policy risks conflicting green phases or truncated yellow intervals whenever perception stalls or raises an exception; isolating a deterministic finite-state `SafetyShell` (`L0`) guarantees physical safety independent of upstream logic. In normal traffic (`L1`), direct fuzzy queue rules trailed baselines in light flow (`5.49 s` vs. `2.82 s`) and queue-only Max-Pressure cut moving green platoons, so `va_g` explicitly tracks approaching vehicle ETA. Finally, early `E12b` trials required `8` consecutive frames of `ID` stability (`1.6 s`) before counting a vehicle, causing `37%` missed lone cars in light traffic; switching to per-frame ground-plane homography within strict `±3.5 m` lateral bounds removes startup lag while rejecting opposite-lane traffic (`y = -1.73 m`).
 
 Measured traffic physics from `E13-D` (`120` calibration runs with `--cross-log`) anchor the controller constants directly to simulator dynamics rather than textbook guesses:
 
@@ -175,6 +183,8 @@ and `fuzzy_sugeno` balances local queue demand against downstream link saturatio
 
 ---
 
+**Why delay-bounded spanner placement (`30%` budget) and what happened:** Municipal budgets rarely support equipping every signalized junction (`19-24` junctions per district, hundreds city-wide). Under `corridor_mode = spanner`, a sparse **30% camera subset** (`greedy_coverage`, `betweenness`, `d_optimal_laplacian`, and `random` baselines) is selected along fault-tolerant travel-time paths linking emergency origins to critical destinations (`t = 1.5` stretch target). Crucially, routing ambulances onto longer backup spanner detours when the direct corridor is unobstructed increases emergency travel time; therefore, ambulances follow shortest-path corridors while the spanner backbone identifies which **30% of intersections** require live camera instrumentation and backup monitoring, saving **70%** of intersection sensor cost.
+
 ## 4. Experimental Protocols and Verification Hygiene
 
 Every evaluation phase uses frozen protocol manifests, disjoint calibration vs. confirmation seeds, and non-parametric paired inference (`B = 4,000` to `10,000` bootstrap / BCa intervals with Holm-Bonferroni correction across pre-declared contrast families):
@@ -233,25 +243,20 @@ About **25.3% to 26.7%** of images triggered `RT-DETR-l` escalation on live GPU 
 
 Fine-tuning a `YOLOv8n` fold model on **CARLA** camera frames (`40` epochs, `imgsz=960`) raised validation `mAP50` from `0.701` after epoch 1 to **`0.940`** (`mAP50-95 = 0.852`, `precision = 0.947`, `recall = 0.895`).
 
-<details>
-<summary><strong>Click to expand additional Stage 1 diagnostics (training curves, confusion matrices, dHash similarity, COCO &amp; risk curves)</strong></summary>
-
 <p align="center"><img src="assets/figures/phase1/fig_training_curves.png" width="90%" alt="Training curves"/></p>
-<p align="center"><sub>5-fold validation mAP50 progression across training epochs.</sub></p>
+<p align="center"><strong>Figure 7 - 5-Fold Validation Curves.</strong> Validation <code>mAP50</code> progression across training epochs for <code>YOLOv8n</code>, <code>RT-DETR-l</code>, and <code>Faster R-CNN</code>.</p>
 
 <p align="center"><img src="assets/figures/phase1/fig_confusion_methods.png" width="94%" alt="Confusion matrices"/></p>
-<p align="center"><sub>Class-wise confusion comparison across single detectors and combination rules.</sub></p>
+<p align="center"><strong>Figure 8 - Class-Wise Confusion Comparison.</strong> Error patterns across emergency and background classes for single detectors and fusion rules.</p>
 
 <p align="center"><img src="assets/figures/phase1/fig_similarity.png" width="92%" alt="dHash similarity audit"/></p>
-<p align="center"><sub>Perceptual-hash near-duplicate sweep motivating separate non-Group-731 evaluation.</sub></p>
+<p align="center"><strong>Figure 9 - Perceptual-Hash Similarity Sweep.</strong> Impact of <code>dHash</code> near-duplicate purging on validation and holdout accuracy, motivating separate <code>non-Group-731</code> reporting.</p>
 
 <p align="center"><img src="assets/figures/phase1/fig_holdout_map50.png" width="92%" alt="Holdout mAP50 summary"/></p>
-<p align="center"><sub>Four-class vs. three-class emergency mAP50 with 10,000-resample BCa intervals.</sub></p>
+<p align="center"><strong>Figure 10 - Holdout mAP50 Summary (10,000 BCa Intervals).</strong> Comparison of four-class vs. primary three-class emergency accuracy across single models, cascades, and combinations.</p>
 
 <p align="center"><img src="assets/figures/phase1/fig_coco.png" width="90%" alt="COCO external validation"/></p>
-<p align="center"><sub>External COCO val2017 comparison demonstrating stacking gains when base detectors are balanced.</sub></p>
-
-</details>
+<p align="center"><strong>Figure 11 - External <code>COCO val2017</code> Control (<code>2,500</code> Test Images).</strong> Full-cost stacking and soft averaging yield positive gains only when top base models have balanced strength.</p>
 
 ---
 
@@ -275,20 +280,17 @@ Direct fuzzy queue control initially trailed queue-pressure (`5.49 s` vs. `2.82 
 <p align="center">
   <img src="assets/figures/phase2/fig_p2_e17b_controllers.png" width="94%" alt="CARLA E17-B confirmatory controller comparison"/>
 </p>
-<p align="center"><strong>Figure 7 - E17-B Confirmatory Evaluation (<code>n = 16</code> Fresh Seeds).</strong> Tuning <code>max_green = 20 s</code> prevents phase over-holding and beats industrial stop-bar actuated (<code>act_sb</code>), <code>v4</code>, and <code>webster_avg</code> under both stationary and shifting demands.</p>
+<p align="center"><strong>Figure 12 - E17-B Confirmatory Evaluation (<code>n = 16</code> Fresh Seeds).</strong> Tuning <code>max_green = 20 s</code> prevents phase over-holding and beats industrial stop-bar actuated (<code>act_sb</code>), <code>v4</code>, and <code>webster_avg</code> under both stationary and shifting demands.</p>
 
 <p align="center">
   <img src="assets/figures/phase2/fig_p2_gap_sensitivity.png" width="92%" alt="CARLA gap-out sensitivity sweep"/>
 </p>
-<p align="center"><strong>Figure 8 - Gap-Out Passage Time Sensitivity (<code>n = 12</code> Seeds).</strong> A <code>3.0 s</code> gap threshold (<code>2 × h</code>) achieves zero locks and lowest tail delay (<code>p95 = 23.8 s</code>), whereas <code>5.0 s</code> imposes a statistically significant delay penalty (<code>+1.03 s</code>).</p>
+<p align="center"><strong>Figure 13 - Gap-Out Passage Time Sensitivity (<code>n = 12</code> Seeds).</strong> A <code>3.0 s</code> gap threshold (<code>2 × h</code>) achieves zero locks and lowest tail delay (<code>p95 = 23.8 s</code>), whereas <code>5.0 s</code> imposes a statistically significant delay penalty (<code>+1.03 s</code>).</p>
 
 <p align="center">
   <img src="assets/figures/phase2/fig_p2_mechanism_window.png" width="95%" alt="Second-by-second CARLA signal phase and vehicle crossing trace"/>
 </p>
-<p align="center"><strong>Figure 9 - Second-by-Second Mechanism Trace (<code>Cam4_cam_busy_ClearNoon</code>).</strong> Live phase timeline (<code>Phase 0 EW</code> vs. <code>Phase 1 NS</code>, yellow and all-red clearance bands) aligned with individual vehicle crossing speeds under zero-API camera control.</p>
-
-<details>
-<summary><strong>Click to expand E17-B confirmatory table (16 fresh seeds, mean ordinary delay [s])</strong></summary>
+<p align="center"><strong>Figure 14 - Second-by-Second Mechanism Trace (<code>Cam4_cam_busy_ClearNoon</code>).</strong> Live phase timeline (<code>Phase 0 EW</code> vs. <code>Phase 1 NS</code>, yellow and all-red clearance bands) aligned with individual vehicle crossing speeds under zero-API camera control.</p>
 
 | Arm | Stationary mean | p95 | Locks | Varying mean | p95 | Locks |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -297,8 +299,6 @@ Direct fuzzy queue control initially trailed queue-pressure (`5.49 s` vs. `2.82 
 | Webster average | `6.75` | `21.1` | `1` | `11.46` | `33.8` | `1` |
 | `v4` queue pressure | `7.01` | `21.0` | `2` | `12.66` | `37.4` | `3` |
 | Stop-bar actuated (`act_sb`) | `9.53` | `44.9` | `3` | `13.19` | `45.9` | `5` |
-
-</details>
 
 ### 6.2 Safety Shell, Blackout Supervision, and Emergency Arbitration (`E18` &amp; `E19`)
 
@@ -309,12 +309,12 @@ Direct fuzzy queue control initially trailed queue-pressure (`5.49 s` vs. `2.82 
 <p align="center">
   <img src="assets/figures/phase2/carla_ev.gif" width="94%" alt="Emergency vehicle priority scenario in CARLA"/>
 </p>
-<p align="center"><strong>Figure 10 - Live CARLA Emergency Priority (<code>fva_fe</code>).</strong> Camera-based emergency scheduling clears an approaching ambulance while limiting cross-traffic disruption.</p>
+<p align="center"><strong>Figure 15 - Live CARLA Emergency Priority (<code>fva_fe</code>).</strong> Camera-based emergency scheduling clears an approaching ambulance while limiting cross-traffic disruption.</p>
 
 <p align="center">
   <img src="assets/figures/phase2/fig_p2_e18_safety_trust_ev.png" width="95%" alt="E18 SafetyShell, Trust Supervisor, and EV Priority"/>
 </p>
-<p align="center"><strong>Figure 11 - Three-Layer Resilience Verification (<code>E18</code>).</strong> (a) Zero signal violations under <code>289</code> injected exceptions and <code>241</code> stalls (<code>T3b</code>), (b) trust supervision under full approach blackout (<code>T1b</code>), and (c) ordinary-traffic delay savings during single and dual opposing emergency runs (<code>Fb1/Fb2</code>).</p>
+<p align="center"><strong>Figure 16 - Three-Layer Resilience Verification (<code>E18</code>).</strong> (a) Zero signal violations under <code>289</code> injected exceptions and <code>241</code> stalls (<code>T3b</code>), (b) trust supervision under full approach blackout (<code>T1b</code>), and (c) ordinary-traffic delay savings during single and dual opposing emergency runs (<code>Fb1/Fb2</code>).</p>
 
 ### 6.3 Four-Camera Zero-API Closed-Loop Control (`E18-Cam4` &amp; `E19-Cam4`)
 
@@ -330,10 +330,7 @@ Disconnecting simulator ground truth on all four approaches (`A0-A3`) and runnin
 <p align="center">
   <img src="assets/figures/phase2/fig_p2_cam4_zero_api.png" width="93%" alt="Four-camera zero-API accuracy and real-time latency"/>
 </p>
-<p align="center"><strong>Figure 12 - Zero-API Four-Camera Performance &amp; Real-Time Headroom.</strong> Closed-loop vehicle delay (<code>4-CAM</code> vs. <code>API</code>), ground-plane counting MAE (<code>0.10-0.33</code> vehicles), and combined 4-camera <code>p99</code> perception latency (<code>341-406 ms</code> vs. the <code>1,000 ms</code> cycle limit).</p>
-
-<details>
-<summary><strong>Click to expand E18-Cam4 pilot table (n=4/cell, RTX 5060 GPU)</strong></summary>
+<p align="center"><strong>Figure 17 - Zero-API Four-Camera Performance &amp; Real-Time Headroom.</strong> Closed-loop vehicle delay (<code>4-CAM</code> vs. <code>API</code>), ground-plane counting MAE (<code>0.10-0.33</code> vehicles), and combined 4-camera <code>p99</code> perception latency (<code>341-406 ms</code> vs. the <code>1,000 ms</code> cycle limit).</p>
 
 | Load | Weather | Simulator [s] | Cameras [s] | Difference (95% BCa) | p99 [ms] |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -344,8 +341,6 @@ Disconnecting simulator ground truth on all four approaches (`A0-A3`) and runnin
 
 Pooled over all 16 E18 paired runs: `+0.93 s [+0.12, +1.72]` (median `+0.68 s [+0.06, +1.71]`).
 
-</details>
-
 ---
 
 ## 7. Phase 3 Results: 10,880 Full-Drain SUMO Episodes Across Four Real Cities
@@ -355,38 +350,37 @@ All **`10,880` SUMO episodes** ran `900 s` of demand followed by full drainage (
 <p align="center">
   <img src="assets/figures/phase3/fig_p3_city_maps.png" width="90%" alt="Four real OpenStreetMap road networks compiled for SUMO"/>
 </p>
-<p align="center"><strong>Figure 13 - Real-City Testbeds Compiled from OpenStreetMap.</strong> Street topologies and signalized intersections (red nodes) for Amsterdam (<code>19</code> TLS), Barcelona (<code>22</code> TLS), Manhattan (<code>24</code> TLS), and Yazd (<code>16</code> TLS).</p>
+<p align="center"><strong>Figure 18 - Real-City Testbeds Compiled from OpenStreetMap.</strong> Street topologies and signalized intersections (red nodes) for Amsterdam (<code>19</code> TLS), Barcelona (<code>22</code> TLS), Manhattan (<code>24</code> TLS), and Yazd (<code>16</code> TLS).</p>
 
 <p align="center">
   <img src="assets/figures/phase3/sumo_yazd.gif" width="84%" alt="Yazd SUMO animation: Max-Pressure vs Fuzzy Sugeno"/>
 </p>
-<p align="center"><strong>Figure 14 - Yazd Network Dynamics (<code>Max-Pressure</code> vs. <code>Fuzzy Sugeno</code>).</strong> Under 30% sparse camera coverage, <code>fuzzy_sugeno</code> prevents downstream queue spillback (red = stopped vehicles) and cuts mean delay from <code>1,238.3 s</code> to <code>528.6 s</code>.</p>
+<p align="center"><strong>Figure 19 - Yazd Network Dynamics (<code>Max-Pressure</code> vs. <code>Fuzzy Sugeno</code>).</strong> Under 30% sparse camera coverage, <code>fuzzy_sugeno</code> prevents downstream queue spillback (red = stopped vehicles) and cuts mean delay from <code>1,238.3 s</code> to <code>528.6 s</code>.</p>
 
 <p align="center">
   <img src="assets/figures/phase3/sumo_amsterdam.gif" width="84%" alt="Amsterdam SUMO animation: Max-Pressure vs Fuzzy Sugeno"/>
 </p>
-<p align="center"><strong>Figure 15 - Amsterdam Network Dynamics (<code>Max-Pressure</code> vs. <code>Fuzzy Sugeno</code>).</strong> On Amsterdam's compact canal grid, <code>maxpressure</code> holds a small edge (<code>69.6-70.9 s</code> vs. <code>79.2-79.6 s</code>), showing how network geometry flips controller rankings.</p>
+<p align="center"><strong>Figure 20 - Amsterdam Network Dynamics (<code>Max-Pressure</code> vs. <code>Fuzzy Sugeno</code>).</strong> On Amsterdam's compact canal grid, <code>maxpressure</code> holds a small edge (<code>69.6-70.9 s</code> vs. <code>79.2-79.6 s</code>), showing how network geometry flips controller rankings.</p>
 
-**Sparsity reverses the winner.** Under `100%` cameras in dense grids (`Barcelona`, `Manhattan`) and in `Amsterdam`, `maxpressure` led `fuzzy_sugeno`. Under **`30%` sparse cameras**, **`fuzzy_sugeno`** cut delay substantially in **Barcelona (`225.7` vs. `636.7 s`)**, **Manhattan (`134.8` vs. `196.8 s`)**, and **Yazd (`528.6` vs. `1,238.3 s`)**, and still led at `Yazd 100%` (`298.2` vs. `373.0 s`), yielding **4 wins and 4 losses** across the 8 city-budget cells. Meanwhile, `va_g` suffered when 70% of neighboring intersections lacked cameras, yet beat `maxpressure` at `Yazd 100%` (`334.0` vs. `373.0 s`, `0.0` teleports).
+### 7.1 What Happened Under Spanner-Guided `30%` Camera Budgets
+
+Restricting camera instrumentation to **30% of signalized junctions** (`6-7` cameras instead of `19-24`) exposed a structural reversal that isolated single-junction benchmarks miss. **Sparsity reverses the winner.** Under `100%` cameras in dense grids (`Barcelona`, `Manhattan`) and in `Amsterdam`, `maxpressure` led `fuzzy_sugeno`. Under **`30%` sparse cameras**, **`fuzzy_sugeno`** cut delay substantially in **Barcelona (`225.7` vs. `636.7 s`)**, **Manhattan (`134.8` vs. `196.8 s`)**, and **Yazd (`528.6` vs. `1,238.3 s`)**, and still led at `Yazd 100%` (`298.2` vs. `373.0 s`), yielding **4 wins and 4 losses** across the 8 city-budget cells. Meanwhile, `va_g` suffered when 70% of neighboring intersections lacked cameras, yet beat `maxpressure` at `Yazd 100%` (`334.0` vs. `373.0 s`, `0.0` teleports).
 
 <p align="center">
   <img src="assets/figures/phase3/full_city_delay.png" width="94%" alt="Mean delay across four real cities and two camera budgets"/>
 </p>
-<p align="center"><strong>Figure 16 - Four-City Mean Vehicle Delay Under <code>30%</code> vs. <code>100%</code> Camera Budgets.</strong> <code>fuzzy_sugeno</code> suppresses severe delay spikes under <code>30%</code> sparse placement in Barcelona, Manhattan, and Yazd, while <code>maxpressure</code> leads under <code>100%</code> coverage on dense grids.</p>
+<p align="center"><strong>Figure 21 - Four-City Mean Vehicle Delay Under <code>30%</code> vs. <code>100%</code> Camera Budgets.</strong> <code>fuzzy_sugeno</code> suppresses severe delay spikes under <code>30%</code> sparse placement in Barcelona, Manhattan, and Yazd, while <code>maxpressure</code> leads under <code>100%</code> coverage on dense grids.</p>
 
 <p align="center">
   <img src="assets/figures/phase3/full_forest.png" width="88%" alt="Forest plot of paired differences across cities and budgets"/>
 </p>
-<p align="center"><strong>Figure 17 - Paired Delay Differences Across All City × Budget Cells (<code>n = 96</code> per Row).</strong> Negative values favour <code>fuzzy_sugeno</code> over <code>maxpressure</code>, <code>va_g</code>, and <code>fixed</code>; 95% bootstrap intervals separate consistent gains from geometry-specific reversals.</p>
+<p align="center"><strong>Figure 22 - Paired Delay Differences Across All City × Budget Cells (<code>n = 96</code> per Row).</strong> Negative values favour <code>fuzzy_sugeno</code> over <code>maxpressure</code>, <code>va_g</code>, and <code>fixed</code>; 95% bootstrap intervals separate consistent gains from geometry-specific reversals.</p>
 
 Across injected network faults, strict `SafetyShell` eliminated all unsafe transitions (**`0` violations vs. `80,063`** unguarded). Emergency vehicles reached `100%` arrival, with confidence-gated preemption improving EV travel time in `Barcelona (-83.34 s, p=0.0004)`, `Manhattan (-23.03 s, p=0.0007)`, and `Yazd (-49.06 s, p=0.0007)`, while hard preemption remained faster in congested Barcelona (`+13.91 s` for gated). Under mixed camera faults, `blind_prior` (`54.10 s`, `MAPE=0.024`) outperformed `laplacian_tomography` (`66.69 s`, `MAPE=0.190`).
 
 Two structural patterns explain the 4-city split:
 - **Compact dense grids (`Amsterdam`, `Barcelona 100%`, `Manhattan 100%`):** Short block lengths and symmetric grid intersections allow greedy `maxpressure` to discharge pressure gradients rapidly once every junction carries full camera visibility.
 - **Asymmetric / organic networks and sparse `30%` budgets (`Yazd`, `Barcelona 30%`, `Manhattan 30%`):** When 70% of intersections run blind or road geometry channels demand onto narrow arterials (`Yazd`, `16` TLS across `52` segments), local greedy switching triggers downstream spillback waves. Smooth Sugeno anti-spillback (`fuzzy_sugeno`) dampens those bursts, cutting delay by `57%` in `Yazd 30%` (`528.6` vs. `1,238.3 s`) and `65%` in `Barcelona 30%` (`225.7` vs. `636.7 s`).
-
-<details>
-<summary><strong>Click to expand full 4-city SUMO table &amp; sensitivity diagnostics (32 seeds, 10,880 episodes)</strong></summary>
 
 | City | Cameras | `actuated`* | `fuzzy_sugeno` | `maxpressure` | `va_g` | `fixed` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -402,24 +396,19 @@ Two structural patterns explain the 4-city split:
 <sub>*<code>actuated</code> is SUMO's built-in controller. It reads every approach directly and bypasses <code>SafetyShell</code>, so it acts as a simulator reference rather than a like-for-like camera baseline.</sub>
 
 <p align="center"><img src="assets/figures/phase3/fig1_budget_pareto.png" width="90%" alt="Camera budget Pareto"/></p>
-<p align="center"><sub>Placement strategy comparison across camera budgets from 15% to 100%.</sub></p>
+<p align="center"><strong>Figure 23 - Sparse Camera Budget Curve (<code>15%</code> to <code>100%</code>).</strong> Comparison of <code>greedy_coverage</code>, <code>betweenness</code>, <code>d_optimal_laplacian</code>, and <code>random</code> placement across camera fractions.</p>
 
 <p align="center"><img src="assets/figures/phase3/fig2_perception_robustness.png" width="92%" alt="Perception robustness across error regimes"/></p>
-<p align="center"><sub>Controller delay stability across oracle, heterogeneous fault, unreliable, and CARLA ByteTrack perception profiles (30% camera budget).</sub></p>
+<p align="center"><strong>Figure 24 - Perception Robustness Under 30% Camera Budget.</strong> Network delay stability across oracle, heterogeneous fault, unreliable, and empirical <code>CARLA ByteTrack</code> perception modes.</p>
 
 <p align="center"><img src="assets/figures/phase3/fig5_ev_tradeoff.png" width="90%" alt="Emergency travel time vs ordinary traffic delay"/></p>
-<p align="center"><sub>Trade-off frontier between emergency-vehicle corridor travel time and ordinary vehicle delay across preemption modes.</sub></p>
+<p align="center"><strong>Figure 25 - Emergency vs. Ordinary Traffic Pareto Frontier.</strong> Travel-time trade-off comparing confidence-gated preemption, hard preemption, and no priority across perception modes.</p>
 
 <p align="center"><img src="assets/figures/phase3/fig6_safety_and_latency.png" width="90%" alt="Safety shell and end-to-end latency"/></p>
-<p align="center"><sub>Network safety violation counts (strict vs. unguarded) and perception latency distribution.</sub></p>
-
-</details>
+<p align="center"><strong>Figure 26 - Network Safety Violations &amp; Latency Distribution.</strong> Strict <code>SafetyShell</code> achieves zero violations under 2% and 10% fault rates while keeping end-to-end <code>p99</code> latency bounded.</p>
 
 ---
 
-
-<details>
-<summary><strong>Auto-verified full SUMO statistical block (10,880 episodes)</strong></summary>
 
 10880 runs. Each run simulates 900 s with 720 s of demand, then continues until the network is empty (cap 5,400 s). City cells use 32 seeds, averaged over three perception modes. The cost is time loss plus departure delay over all trips:
 
@@ -452,8 +441,6 @@ D = \frac{1}{N}\sum_{i=1}^{N} (L_i + W_i)
 `actuated` is SUMO's built-in controller. It senses every approach directly and bypasses the safety shell, so it is not a like-for-like camera baseline.
 
 Mean teleports per city run: `0.35`. Runs with unfinished vehicles at the cap: `0`. A teleport marks a jam that SUMO removed, so cells with many teleports understate delay.
-
-<details><summary>All primary contrasts (one Holm family)</summary>
 
 | Contrast | Difference (s), 95% BCa | Holm p | Verdict |
 | :--- | :--- | :--- | :--- |
@@ -490,8 +477,6 @@ Mean teleports per city run: `0.35`. Runs with unfinished vehicles at the cap: `
 | Yazd, 100% cameras, fuzzy minus va_g | `-35.81 [-43.03, -28.35]` | 0.0016 | supported |
 | Yazd, 100% cameras, fuzzy minus actuated | `+81.11 [+74.66, +86.29]` | 0.0016 | harmful |
 
-</details>
-
 **Emergency vehicle travel time.** Arrival share: `1.000`.
 
 | Contrast | Difference (s), 95% BCa | Holm p | Verdict |
@@ -522,8 +507,6 @@ Mean teleports per city run: `0.35`. Runs with unfinished vehicles at the cap: `
 | reliability_tomography | 65.52 | 0.184 |
 
 **Safety shell.** Violations with the strict shell: `0`. Without it: `80063`.
-
-</details>
 
 ## 8. Discussion and Engineering Synthesis
 
