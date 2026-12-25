@@ -140,6 +140,19 @@ Once we passed **arrival time (ETA)** of approaching vehicles to the controller,
 
 ---
 
+<details>
+<summary><strong>E17-B confirmatory table (16 fresh seeds, mean ordinary delay [s])</strong></summary>
+
+| Arm | Stationary mean | p95 | Locks | Varying mean | p95 | Locks |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `va_g`, max green 20 s | `5.07` | `18.0` | `2` | `10.67` | `39.8` | `3` |
+| `va_g`, max green 72 s | `6.60` | `29.9` | `1` | `12.21` | `41.9` | `6` |
+| Webster average | `6.75` | `21.1` | `1` | `11.46` | `33.8` | `1` |
+| `v4` queue pressure | `7.01` | `21.0` | `2` | `12.66` | `37.4` | `3` |
+| Stop-bar actuated (`act_sb`) | `9.53` | `44.9` | `3` | `13.19` | `45.9` | `5` |
+
+</details>
+
 ## Chapter 3. Adding Brakes, Sirens, and a Watchdog
 
 Winning on normal traffic is not enough if one software stall produces two green lights at once, or one blinded camera freezes a lane. So we wrapped `va_g` inside a **four-layer architecture** where deterministic safety always overrides intelligence:
@@ -170,6 +183,14 @@ Three focused CARLA experiments (`E18` and `E19`) put each layer under fire:
 </p>
 
 ---
+<details>
+<summary><strong>E18-Fb1 paired intervals (n=10)</strong></summary>
+
+- `fva_fe` vs. naive preemption: `-4.37 s [-7.23, -1.84]`
+- `fva_fe` vs. `va_g_em`: `-0.42 s [-2.40, +1.32]`
+
+</details>
+
 ## Chapter 4. Cutting the Oracle Wire: Four Live Cameras on One GPU
 
 Up to this point, cameras fed only part of the intersection. In `E18-Cam4` (`n=16` runs) and then **`E19-Cam4` (`n=80` fresh paired runs)**, we cut the simulator state wire completely on **all four approaches (`A0-A3`)**. Four concurrent GPU `YOLOv8n + ByteTrack` servers (`1,979 / 8,151 MiB` VRAM total) projected bottom-center bounding boxes onto the ground plane and fed `arr`, `queue`, and `wait_s` straight into `va_g`.
@@ -188,6 +209,20 @@ Pooled across all **`80` E19 camera runs** (including dense fog), the gap betwee
 </p>
 
 ---
+
+<details>
+<summary><strong>E18-Cam4 pilot table (n=4/cell, RTX 5060 GPU)</strong></summary>
+
+| Load | Weather | Simulator [s] | Cameras [s] | Difference (95% BCa) | p99 [ms] |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| light | ClearNoon | `2.41` | `2.97` | `+0.56 [+0.28, +0.87]` | `349` |
+| light | Fog | `2.41` | `3.79` | `+1.38 [+0.58, +2.04]` | `341` |
+| busy | ClearNoon | `6.16` | `6.42` | `+0.27 [-1.53, +2.32]` | `406` |
+| busy | Fog | `6.16` | `7.65` | `+1.49 [-0.74, +3.72]` | `384` |
+
+Pooled over all 16 E18 paired runs: `+0.93 s [+0.12, +1.72]` (median `+0.68 s [+0.06, +1.71]`).
+
+</details>
 
 ## Chapter 5. Scaling Out to Four Real Cities (`10,880` Full Runs)
 
