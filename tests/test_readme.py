@@ -41,6 +41,10 @@ import analyze_full
 assert analyze_full.block(R / "phase3_sumo_corridor/results/runs_full.csv") in md, "SUMO block is stale"
 assert md.count("```math") == len(re.findall(r"```math\n.*?\n```", md, re.S))
 
+import stress_report
+stress = R / "phase3_sumo_corridor/results/runs_stress.csv"
+for part in list(stress_report.findings(stress).values()) + [v for k, v in stress_report.sections(stress).items() if k != "runs"]:
+    assert part in md, "stress section is stale"
 C = R / "reports/carla"
 # (report, text in report, text in README)
 for f, a, b in [("E17_B", "5.07", "5.07"), ("E17_B", "10.67", "10.67"), ("E17_B", "9.53", "9.53"), ("E17_B", "0.0475", "0.0475"),
