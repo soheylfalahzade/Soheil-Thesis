@@ -818,6 +818,17 @@ Pooled over 80 camera runs: `+0.06 s [-0.24, +0.37]` (cells share traffic seeds,
 
 Emergency vehicles that crossed: `120` of `120`.
 
+#### E20
+
+12 seeds per cell, 2 s margin.
+
+| Comparison (first minus second) | Delay change (s), 95% BCa | Holm p | Reading |
+| :--- | :--- | :--- | :--- |
+| cameras minus simulator state, light load, ClearNight | `+0.4 [-0.1, +1.0]` | 0.8125 | neutral (within margin) |
+| cameras minus simulator state, light load, HardRainNoon | `+0.3 [-0.2, +0.9]` | 1.0000 | neutral (within margin) |
+| cameras minus simulator state, busy load, ClearNight | `-0.3 [-1.5, +0.9]` | 1.0000 | neutral (within margin) |
+| cameras minus simulator state, busy load, HardRainNoon | `-0.2 [-1.2, +1.4]` | 1.0000 | neutral (within margin) |
+
 ### District study, 10,880 runs
 
 10880 runs. Each run simulates 900 s with 720 s of demand, then continues until the network is empty (cap 5,400 s). City cells use 32 seeds, averaged over three perception modes. The cost is time loss plus departure delay over all trips:
