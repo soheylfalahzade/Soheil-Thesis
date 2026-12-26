@@ -367,7 +367,7 @@ District rows use the tuned settings on 24 test seeds, pooled over four cities. 
 | fuzzy_gp beats Max-Pressure, 30% cameras | 4 of 8 lower, 3 higher, 1 inconclusive | **does not hold in general** |
 | fuzzy_gp beats actuated control | 3 lower, 3 higher, 2 within margin | **does not hold in general** |
 | The exit-queue term helps fuzzy_gp | tuned weight was zero | **does not hold** |
-| Four cameras replace simulator state | pooled +0.06 s [-0.24, +0.37] | holds within 2 s in clear and fog |
+| Four cameras replace simulator state | pooled +0.06 s [-0.24, +0.37] | holds within 2 s in clear, fog, night and heavy rain (simulator) |
 
 ## 5. Limitations
 
