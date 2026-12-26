@@ -45,3 +45,5 @@ Each entry gives the reason for the step, what was done, and the result, includi
 - Priority settings: one setting beat the other 26, but in congested networks, so it is not a recommendation.
 
 **16. Correction of the spillback explanation.** *Why:* a code review showed that `fuzzy_sugeno` reads incoming queues only. *What:* statements that it damps spillback were removed, and a downstream-aware variant was built to test the idea directly.
+
+**18. fuzzy_gp (1,728 test runs).** *Why:* the Sugeno rule keeps a preset green and lost to Max-Pressure with full cameras. *What:* a fuzzy switching margin, an immediate end to an empty green, and the plain rule where there is no camera. *Result:* lower delay than Max-Pressure in 12 of 16 settings and higher in 3; the exit-queue weight tuned to zero.

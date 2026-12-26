@@ -16,7 +16,8 @@ Vehicle detection, a four-layer signal controller, and a district-scale test of 
 - In four city districts with cameras on 30% of junctions, mean delay is `221 s` for the fuzzy controller, `210 s` for the downstream-aware variant, `288 s` for arrival-time control and `464 s` for Max-Pressure.
 - At 30% cameras the fuzzy controller is only `17 s` below plain fixed timing (`237 s`) on average, so sparse cameras alone buy little.
 - The fuzzy controller does not win everywhere. In Amsterdam it is slower than Max-Pressure at both camera budgets.
-- Actuated control with loop sensors on every approach (`89 s`) beats every camera-only setup in these runs.
+- Actuated control with loop sensors on every approach (`89 s`) beats the first camera-only controllers in the four cities.
+- A revised rule `fuzzy_gp` has lower delay than Max-Pressure in 12 of 16 network and camera settings, including all 8 with cameras everywhere, and higher delay in 3, all with 30% cameras.
 - The four-layer stack was tested at one junction. The district runs test controllers one at a time, not the whole stack.
 
 [Problem](#1-the-gridlock-problem) · [Method](#2-methodology) · [Results](#3-results) · [Claims](#4-claims-and-evidence) · [Limitations](#5-limitations) · [Future work](#6-future-work) · [Run it](#7-run-it) · [Full record](#8-full-record)
@@ -188,7 +189,7 @@ With 30% cameras the fuzzy controllers are far ahead of camera-only Max-Pressure
 
 ### 3.4 Why Amsterdam is lost
 
-With cameras everywhere, the fuzzy controller there switches `116` times per junction per hour for `103.2 s` delay; Max-Pressure switches `57` times for `62.7 s`. Every switch costs yellow and all-red time. Calibrating the fuzzy thresholds city by city did not remove the gap, so the searched parameters are not enough. The likely cause is the rule itself, which fixes a green length from incoming queues and has no switching margin. This is an inference from the switch counts, not an isolated test. Minimum green, yellow and all-red times were not tuned.
+With cameras everywhere, the fuzzy controller there switches `116` times per junction per hour for `103.2 s` delay; Max-Pressure switches `57` times for `62.7 s`. Every switch costs yellow and all-red time. Calibrating the fuzzy thresholds city by city did not remove the gap, so the searched parameters are not enough. Switch count alone does not explain it: the later `fuzzy_gp` rule switches more than Max-Pressure there and still has lower delay. The likely cause is that `fuzzy_sugeno` holds a preset green after its queue has cleared. This was not isolated by a separate test. Minimum green, yellow and all-red times were not tuned.
 
 ### 3.5 Light, medium and heavy load
 
@@ -219,7 +220,7 @@ These settings were compared in congested 30% camera networks, so they show the 
 
 ### 3.7 A revised rule: fuzzy_gp
 
-The rule was designed after the results above and tried first on the synthetic grids, so neither network set is untouched; only the test seeds are new.
+The rule was designed after the results above and tried first on the synthetic grids, so neither network set is untouched; only the test seeds are new. Tuning chose an exit-queue weight of zero, so the final rule uses no exit-queue subtraction and the ablation below is identical by construction. It still discounts a queue whose exit road is nearly full. Against `actuated` with full cameras it is lower in 3 of 8 networks, higher in 3 and within the margin in 2.
 
 <p align="center"><img src="assets/figures/final/gp_30.png" width="95%" alt="fuzzy_gp with 30 percent cameras"/></p>
 <p align="center"><img src="assets/figures/final/gp_100.png" width="95%" alt="fuzzy_gp with cameras everywhere"/></p>
@@ -362,6 +363,10 @@ District rows use the tuned settings on 24 test seeds, pooled over four cities. 
 | Trust layer lowers blackout delay | -2.01 s [-2.75, -1.30] | holds; fuzziness not needed |
 | Fuzzy priority beats plain preemption (new seeds) | -5.42 s [-6.81, -3.77] | holds |
 | Fuzzy priority beats non-fuzzy priority (new seeds) | +0.27 s [-0.33, +1.50] | **does not hold** |
+| fuzzy_gp beats Max-Pressure, cameras everywhere | 8 of 8 networks, new seeds | holds in simulation |
+| fuzzy_gp beats Max-Pressure, 30% cameras | 4 of 8 lower, 3 higher, 1 inconclusive | **does not hold in general** |
+| fuzzy_gp beats actuated control | 3 lower, 3 higher, 2 within margin | **does not hold in general** |
+| The exit-queue term helps fuzzy_gp | tuned weight was zero | **does not hold** |
 | Four cameras replace simulator state | pooled +0.06 s [-0.24, +0.37] | holds within 2 s in clear and fog |
 
 ## 5. Limitations
@@ -371,6 +376,7 @@ District rows use the tuned settings on 24 test seeds, pooled over four cities. 
 - Demand is synthetic and each city is a small district.
 - `actuated` senses every approach, bypasses the safety shell, and its gap setting had no effect under the simulation library used, so it is effectively untuned.
 - SUMO removes long jams (teleports), which understates delay in the worst cells.
+- `fuzzy_gp` was designed after seeing results on these networks, and with 30% cameras it is slower than the plain fuzzy rule in several of them.
 - The full four-layer stack has not been run at district scale.
 - One image group holds 67.2% of the emergency holdout.
 
@@ -441,6 +447,8 @@ Each entry gives the reason for the step, what was done, and the result, includi
 - Priority settings: one setting beat the other 26, but in congested networks, so it is not a recommendation.
 
 **16. Correction of the spillback explanation.** *Why:* a code review showed that `fuzzy_sugeno` reads incoming queues only. *What:* statements that it damps spillback were removed, and a downstream-aware variant was built to test the idea directly.
+
+**18. fuzzy_gp (1,728 test runs).** *Why:* the Sugeno rule keeps a preset green and lost to Max-Pressure with full cameras. *What:* a fuzzy switching margin, an immediate end to an empty green, and the plain rule where there is no camera. *Result:* lower delay than Max-Pressure in 12 of 16 settings and higher in 3; the exit-queue weight tuned to zero.
 
 **17. Fair tuning, downstream-aware fuzzy, loops plus cameras.**
 
