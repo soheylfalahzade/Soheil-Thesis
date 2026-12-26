@@ -63,6 +63,8 @@ class SimSpec:
     peak_hour: int = 17
     net_cache_dir: str | None = None
     drain_max_s: float = 0.0
+    ctrl_params: dict | None = None
+    hybrid: bool = False
     obs_delay_s: int = 0
     ema_alpha: float = 1.0
     fog_sigma: float = 0.0
@@ -151,6 +153,10 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
         hmm = HMMMapMatcher(g)
         preempt_pol = PreemptionPolicy(mode=spec.ev_preemption)
         ctrl: BaseController = make_controller(spec.controller, spec.min_green_s, spec.max_green_s)
+        for key, val in (spec.ctrl_params or {}).items():
+            if key != "act_max_gap":
+                assert hasattr(ctrl, key), key
+                setattr(ctrl, key, val)
         prior_trk = QueuePriorTracker(prior0=4.0, alpha=0.14, r_trust=0.75)
 
         trip_p = tmp / "tripinfo.xml"
@@ -165,6 +171,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
             "--duration-log.disable", "true",
             "--tripinfo-output", str(trip_p),
             "--tripinfo-output.write-unfinished", "true",
+            "--device.emissions.probability", "1",
         ]
         if spec.fcd_path:
             cmd += ["--fcd-output", spec.fcd_path, "--device.fcd.period", "6"]
@@ -209,7 +216,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                         pio[p].append((in_l, out_l))
             phase_io[tl] = pio
 
-            if spec.controller == "actuated":
+            if spec.controller == "actuated" or (spec.hybrid and tl not in cams):
                 act_phases = [
                     traci.trafficlight.Phase(
                         p.duration, p.state,
@@ -220,7 +227,8 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                 ]
                 conn.trafficlight.setProgramLogic(
                     tl,
-                    traci.trafficlight.Logic("act", tc.TRAFFICLIGHT_TYPE_ACTUATED, 0, act_phases),
+                    traci.trafficlight.Logic("act", tc.TRAFFICLIGHT_TYPE_ACTUATED, 0, act_phases,
+                                            {"max-gap": str((spec.ctrl_params or {}).get("act_max_gap", 3.0))}),
                 )
                 conn.trafficlight.setProgram(tl, "act")
 
@@ -374,7 +382,7 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                         road = lane_edge.get(phase_io[tl][meta.green_phases[hooks.spoof_phase(tl) % len(meta.green_phases)]][0][0], "")
                     override_g = _ev_target_phase(road, meta, phase_io[tl], lane_edge)
 
-                if spec.controller == "actuated":
+                if spec.controller == "actuated" or (spec.hybrid and tl not in cams):
                     if override_g is not None:
                         conn.trafficlight.setPhase(tl, override_g)
                     dec_ms_list.append((time.perf_counter() - t0_dec) * 1000.0)
@@ -463,6 +471,8 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
         cor_losses: list[float] = []
         oth_losses: list[float] = []
         delays: list[float] = []
+        stops: list[float] = []
+        co2: list[float] = []
         all_losses: list[float] = []
         ev_dur = spec.duration_s - (spec.ev_depart_s or 0.0)
         if trip_p.exists():
@@ -478,6 +488,9 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
                     ev_crossed = done
                     continue
                 delays.append(delay)
+                stops.append(float(ti.attrib.get("waitingCount", 0.0)))
+                em = ti.find("emissions")
+                co2.append(float(em.attrib.get("CO2_abs", 0.0)) / 1e6 if em is not None else 0.0)
                 all_losses.append(loss)
                 if vid.startswith("cor_"):
                     cor_losses.append(loss)
@@ -522,6 +535,8 @@ def run_episode(spec: SimSpec) -> dict[str, Any]:
             "delay_s": float(np.mean(delays)) if delays else 0.0,
             "delay_p95_s": float(np.percentile(delays, 95)) if delays else 0.0,
             "teleports": teleports,
+            "stops": float(np.mean(stops)) if stops else 0.0,
+            "co2_kg": float(np.mean(co2)) if co2 else 0.0,
             "sim_end_s": sim_end_s,
             "spillback_rate": float(spill_rate),
             "gridlock_flag": gridlock_flag,

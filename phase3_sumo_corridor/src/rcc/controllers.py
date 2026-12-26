@@ -19,6 +19,7 @@ CONTROLLERS = (
     "mp_oaqe_aware",
     "mp_tomo_aware",
     "fuzzy_sugeno",
+    "fuzzy_down",
 )
 
 
@@ -65,10 +66,10 @@ def _spillback_risk(q_dn: float, cap_dn: float, low: float = 0.55, high: float =
     return (occ - low) / (high - low)
 
 
-def _sugeno_green(q_serve: float, q_comp: float, g_min: float, g_max: float) -> float:
+def _sugeno_green(q_serve: float, q_comp: float, g_min: float, g_max: float, lo: float = 2.0, span: float = 10.0) -> float:
     """Four-rule Sugeno fuzzy green-split controller matching pacc's comparator."""
     def high(q: float) -> float:
-        return max(0.0, min(1.0, (q - 2.0) / 10.0))
+        return max(0.0, min(1.0, (q - lo) / span))
 
     hs, hc = high(q_serve), high(q_comp)
     w_ll = (1.0 - hs) * (1.0 - hc)
@@ -129,6 +130,8 @@ class BaseController:
     passage_s: float = 3.0
     spill_beta: float = 0.65
     switch_margin: float = 1.0
+    fz_lo: float = 2.0
+    fz_span: float = 10.0
     _gap_timer: dict[str, float] = field(default_factory=dict)
 
     def decide(self, inp: JunctionInput, dt_s: float = 1.0) -> int:
@@ -143,13 +146,19 @@ class BaseController:
                 return p_ids[(i + 1) % len(p_ids)]
             return cur.phase_idx
 
-        if self.name == "fuzzy_sugeno":
-            q_s = cur.r_in * cur.q_in_obs + (1.0 - cur.r_in) * cur.q_in_prior
-            comps = [p.r_in * p.q_in_obs + (1.0 - p.r_in) * p.q_in_prior for p in inp.phases if p.phase_idx != cur.phase_idx]
+        if self.name in ("fuzzy_sugeno", "fuzzy_down"):
+            def load(p):
+                q = p.r_in * p.q_in_obs + (1.0 - p.r_in) * p.q_in_prior
+                if self.name == "fuzzy_down":     # discount a queue whose exit road is filling up
+                    q_dn = p.r_out * p.q_out_obs + (1.0 - p.r_out) * p.q_out_prior
+                    q *= 1.0 - _spillback_risk(q_dn, p.cap_out)
+                return q
+            q_s = load(cur)
+            comps = [load(p) for p in inp.phases if p.phase_idx != cur.phase_idx]
             q_c = max(comps) if comps else 0.0
-            g_set = _sugeno_green(q_s, q_c, inp.min_green_s, inp.max_green_s)
+            g_set = _sugeno_green(q_s, q_c, inp.min_green_s, inp.max_green_s, self.fz_lo, self.fz_span)
             if inp.elapsed_s >= g_set:
-                best = max(inp.phases, key=lambda p: (p.r_in * p.q_in_obs + (1.0 - p.r_in) * p.q_in_prior, p.phase_idx))
+                best = max(inp.phases, key=lambda p: (load(p), p.phase_idx))
                 if best.phase_idx != cur.phase_idx:
                     return best.phase_idx
                 i = p_ids.index(cur.phase_idx)
