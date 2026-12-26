@@ -20,6 +20,7 @@ CONTROLLERS = (
     "mp_tomo_aware",
     "fuzzy_sugeno",
     "fuzzy_down",
+    "fuzzy_gp",
 )
 
 
@@ -132,6 +133,8 @@ class BaseController:
     switch_margin: float = 1.0
     fz_lo: float = 2.0
     fz_span: float = 10.0
+    gp_down: float = 0.5
+    gp_hold: float = 4.0
     _gap_timer: dict[str, float] = field(default_factory=dict)
 
     def decide(self, inp: JunctionInput, dt_s: float = 1.0) -> int:
@@ -146,6 +149,32 @@ class BaseController:
                 return p_ids[(i + 1) % len(p_ids)]
             return cur.phase_idx
 
+        if self.name == "fuzzy_gp":
+            # Phase value: incoming queue, discounted when the exit fills, minus a share of the exit queue.
+            if not any(p.is_covered_in for p in inp.phases):      # no camera here: queues are guesses, use the plain rule
+                from dataclasses import replace
+                return replace(self, name="fuzzy_sugeno").decide(inp, dt_s)
+            if inp.elapsed_s < inp.min_green_s:
+                return cur.phase_idx
+            def q_in(p):
+                return p.r_in * p.q_in_obs + (1.0 - p.r_in) * p.q_in_prior
+            def value(p):
+                q_dn = p.r_out * p.q_out_obs + (1.0 - p.r_out) * p.q_out_prior
+                return q_in(p) * (1.0 - _spillback_risk(q_dn, p.cap_out)) - self.gp_down * q_dn
+            others = [p for p in inp.phases if p.phase_idx != cur.phase_idx]
+            if not others:
+                return cur.phase_idx
+            best = max(others, key=lambda p: (value(p), q_in(p), -p.phase_idx))
+            def high(q):
+                return max(0.0, min(1.0, (q - self.fz_lo) / self.fz_span))
+            hs, hc = high(q_in(cur)), high(q_in(best))
+            # Sugeno rules give the advantage a rival phase needs before the green is taken away.
+            margin = (1 - hs) * (1 - hc) * 1.0 + (1 - hs) * hc * 0.0 + hs * (1 - hc) * self.gp_hold + hs * hc * 0.5 * self.gp_hold
+            margin *= max(0.0, 1.0 - inp.elapsed_s / max(1.0, inp.max_green_s))
+            empty = q_in(cur) < 1.0 and q_in(best) >= 0.5            # gap-out: nobody left to serve
+            if empty or value(best) - value(cur) > margin or inp.elapsed_s >= inp.max_green_s:
+                return best.phase_idx
+            return cur.phase_idx
         if self.name in ("fuzzy_sugeno", "fuzzy_down"):
             def load(p):
                 q = p.r_in * p.q_in_obs + (1.0 - p.r_in) * p.q_in_prior
